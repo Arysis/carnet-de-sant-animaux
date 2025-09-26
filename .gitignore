@@ -1,0 +1,52 @@
+# Node
+node_modules/
+
+# Builds
+Dist/
+dist/
+build/
+.tmp/
+.temp/
+
+# Vite / tooling caches
+.vite/
+.eslintcache
+.parcel-cache/
+.turbo/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Env files
+.env
+.env.*
+backend/.env
+frontend/.env
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.code-workspace
+
+# Coverage / tests
+coverage/
+.nyc_output/
+
+# Backend runtime data
+backend/uploads/
+backend/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Misc
+*.local
+*.cache
