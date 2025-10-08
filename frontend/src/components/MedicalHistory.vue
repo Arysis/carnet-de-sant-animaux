@@ -1,13 +1,13 @@
 <template>
   <div class="card">
-    <h3 style="margin-top:0">Medical History</h3>
+    <h3 style="margin-top:0">Dossier médical</h3>
     <div class="form-row">
       <div>
-        <div class="label">Antecedents</div>
+        <div class="label">Antécédents</div>
         <textarea class="textarea" rows="4" v-model="local.antecedents" />
       </div>
       <div>
-        <div class="label">Treatments</div>
+        <div class="label">Traitements</div>
         <textarea class="textarea" rows="4" v-model="local.treatments" />
       </div>
     </div>
@@ -16,7 +16,7 @@
       <textarea class="textarea" rows="3" v-model="local.notes" />
     </div>
     <div class="actions" style="margin-top:10px">
-      <button class="btn primary" @click="save">Save</button>
+      <button class="btn primary" @click="save">Enregistrer</button>
     </div>
   </div>
 </template>

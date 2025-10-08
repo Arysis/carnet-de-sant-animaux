@@ -1,10 +1,10 @@
 <template>
   <div class="card">
     <div style="display:flex; align-items:center; justify-content:space-between;">
-      <h3 style="margin:0">Add Weight</h3>
+      <h3 style="margin:0">Ajouter un poids</h3>
       <button class="btn ghost" @click="showList = !showList" :aria-expanded="showList" aria-controls="weights-table">
-        <span v-if="showList">▾ Hide list</span>
-        <span v-else>▸ Show list</span>
+        <span v-if="showList">▾ Masquer la liste</span>
+        <span v-else>▸ Afficher la liste</span>
       </button>
     </div>
     <form @submit.prevent="add">
@@ -14,7 +14,7 @@
           <input class="input" type="date" v-model="form.date" />
         </div>
         <div>
-          <div class="label">Weight</div>
+          <div class="label">Poids</div>
           <div style="display:flex; gap:8px; align-items:center;">
             <input class="input" type="number" step="0.01" v-model.number="form.weight" required />
             <select class="select" v-model="form.weight_unit" style="max-width:90px">
@@ -25,7 +25,7 @@
         </div>
       </div>
       <div class="actions" style="margin-top:10px">
-        <button class="btn primary" type="submit">Add</button>
+        <button class="btn primary" type="submit">Ajouter</button>
       </div>
     </form>
 
@@ -33,7 +33,7 @@
       <thead>
         <tr>
           <th>Date</th>
-          <th>Weight</th>
+          <th>Poids</th>
           <th></th>
         </tr>
       </thead>
@@ -41,7 +41,7 @@
         <tr v-for="w in weights" :key="w.id">
           <td>{{ w.date }}</td>
           <td>{{ formatWeight(w) }}</td>
-          <td><button class="btn ghost" @click="remove(w.id)">Delete</button></td>
+          <td><button class="btn ghost" @click="remove(w.id)">Supprimer</button></td>
         </tr>
       </tbody>
     </table>

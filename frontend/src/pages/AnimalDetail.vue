@@ -10,34 +10,33 @@
         <h2 style="margin:0 0 6px">{{ animal.name }}</h2>
         <div style="color:#6b7280">{{ animal.species ? animal.species + (animal.breed ? ' • ' + animal.breed : '') : (animal.breed || '—') }}</div>
         <div style="margin-top:6px; display:flex; gap:12px; flex-wrap:wrap; font-size:14px; color:#374151;">
-          <div><strong>Sex:</strong> {{ animal.sex || '—' }}</div>
-          <div v-if="animal.birth_date"><strong>Birth:</strong> {{ formatDate(animal.birth_date) }}</div>
-          <div v-if="animal.death_date"><strong>Death:</strong> {{ formatDate(animal.death_date) }}</div>
-          <div v-if="ageText"><strong>Age:</strong> {{ ageText }}</div>
+          <div><strong>Sexe :</strong> {{ animal.sex || '—' }}</div>
+          <div v-if="animal.birth_date"><strong>Naissance :</strong> {{ formatDate(animal.birth_date) }}</div>
+          <div v-if="animal.death_date"><strong>Décès :</strong> {{ formatDate(animal.death_date) }}</div>
+          <div v-if="ageText"><strong>Âge :</strong> {{ ageText }}</div>
         </div>
       </div>
       <div class="actions">
-        <router-link class="btn ghost" :to="`/animals/${animal.id}/edit`">Edit</router-link>
-        <button class="btn ghost" @click="removeAnimal">Delete</button>
+        <router-link class="btn ghost" :to="`/animals/${animal.id}/edit`">Modifier</router-link>
+        <button class="btn ghost" @click="removeAnimal">Supprimer</button>
       </div>
     </div>
 
     <div class="card" style="margin: 16px 16px 16px 0; display:flex; gap:16px; align-items:center;">
       <PhotoUploader :animalId="animal.id" />
     </div>
-    <!-- Three cards in a row -->
+
     <div class="grid-2">
       <MedicalHistory v-model="medicalModel" @save="saveMedical" />
       <VaccinationForm :animalId="animal.id" />
     </div>
 
-    <!-- Full-width weight chart below the three cards -->
     <div class="card full-span" style="margin-top:16px">
       <WeightChart :weights="animal.weights" />
     </div>
 
     <div class="card" style="margin-top:16px">
-      <h3 style="margin-top:0">Weights</h3>
+      <h3 style="margin-top:0">Poids</h3>
       <WeightForm :animalId="animal.id" :defaultUnit="animal.default_weight_unit || 'kg'" />
     </div>
   </div>
@@ -98,7 +97,7 @@ const saveMedical = async () => {
 };
 
 const removeAnimal = async () => {
-  if (!confirm('Delete this animal?')) return;
+  if (!confirm('Supprimer cet animal ?')) return;
   await deleteAnimal(id.value);
   router.push('/');
 };
@@ -140,10 +139,10 @@ const ageText = computed(() => {
     months += 12;
   }
   if (years < 0) return '';
-  if (years === 0 && months === 0) return `${days}d`;
-  if (years === 0) return `${months}mo`;
-  if (months === 0) return `${years}y`;
-  return `${years}y ${months}mo`;
+  if (years === 0 && months === 0) return `${days} j`;
+  if (years === 0) return `${months} mois`;
+  if (months === 0) return years === 1 ? `${years} an` : `${years} ans`;
+  return `${years} ${years === 1 ? 'an' : 'ans'} ${months} mois`;
 });
 </script>
 

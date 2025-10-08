@@ -1,7 +1,7 @@
 <template>
   <div class="card" @click="$router.push(`/animals/${animal.id}`)" style="cursor:pointer">
     <div style="display:flex; gap:12px; align-items:center;">
-      <img v-if="animal.profile_url" :src="animal.profile_url" alt="profile" class="avatar" />
+      <img v-if="animal.profile_url" :src="animal.profile_url" alt="profil" class="avatar" />
       <div>
         <h3 style="margin:0 0 6px">{{ animal.name }}</h3>
         <div style="color:#6b7280">{{ animal.breed || '—' }}</div>

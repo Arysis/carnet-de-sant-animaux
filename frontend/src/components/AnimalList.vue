@@ -3,7 +3,7 @@
     <!-- Main content: grouped by species -->
     <section class="main">
       <div class="section-title" style="margin:16px;">
-        <h2 style="margin:0; color: var(--primary)">Welcome to Your Pet Family!</h2>
+        <h2 style="margin:0; color: var(--primary)">Bienvenue dans votre famille d'animaux !</h2>
       </div>
       <div v-for="section in orderedSections" :key="section.key" class="section">
         <div class="section-head" @click="toggle(section.key)" role="button" tabindex="0">
@@ -29,7 +29,6 @@
     </section>
   </div>
 </template>
-
 <script setup>
 import { onMounted, ref, computed } from 'vue';
 import { listAnimals } from '../api.js';
@@ -39,8 +38,8 @@ const placeholder = 'https://via.placeholder.com/96x96.png?text=Pet';
 
 const speciesOf = (a) => {
   const s = (a.species || '').trim();
-  return s.length ? s : 'Unknown';
-};
+  return s.length ? s : 'Inconnu';
+  };
 
 // Build a srcset string using a width parameter (?w=) appended to URLs.
 // If your backend uses another query key (e.g., ?width=), replace 'w' accordingly.
@@ -102,7 +101,7 @@ const grouped = computed(() => {
       return d <= 2 || nkey.includes(s.normKey) || s.normKey.includes(nkey);
     });
     if (!found) {
-      found = { normKey: nkey, label: titleCase(labelRaw) || 'Unknown' };
+      found = { normKey: nkey, label: titleCase(labelRaw) || 'Inconnu' };
       sections.push(found);
       groups[found.label] = [];
     }

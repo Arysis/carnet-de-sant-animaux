@@ -1,6 +1,6 @@
 <template>
   <div class="card">
-    <h3 style="margin-top:0">Weight Evolution</h3>
+    <h3 style="margin-top:0">Évolution du poids</h3>
     <canvas ref="canvas" height="120"></canvas>
   </div>
 </template>
@@ -38,7 +38,7 @@ const render = () => {
     data: {
       labels,
       datasets: [{
-        label: 'Weight (kg)',
+        label: 'Poids (kg)',
         data,
         borderColor: '#2e7d32',
         backgroundColor: 'rgba(46,125,50,0.15)',

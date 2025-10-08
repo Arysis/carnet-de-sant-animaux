@@ -1,15 +1,15 @@
 <template>
   <div class="photo-uploader">
-    <h3 style="margin-top:0">Photos & Videos</h3>
+    <h3 style="margin-top:0">Photos et vidéos</h3>
     <div class="actions">
       <input ref="fileInput" type="file" multiple accept="image/*,video/*" @change="onFiles" />
     </div>
 
     <!-- Empty state -->
-    <p v-if="photos.length === 0" style="margin-top:8px; color:#6b7280; font-size:14px;">No media yet. Upload images or videos to get started.</p>
+    <p v-if="photos.length === 0" style="margin-top:8px; color:#6b7280; font-size:14px;">Aucun média pour le moment. Importez des images ou des vidéos pour commencer.</p>
 
     <!-- Responsive single-row strip of thumbnails that fits the card width -->
-    <div v-else class="thumb-strip" ref="strip" @click="openAlbum" role="button" aria-label="Open photo album">
+    <div v-else class="thumb-strip" ref="strip" @click="openAlbum" role="button" aria-label="Ouvrir l'album photo">
       <div v-for="(p, idx) in visiblePhotos" :key="p.id" class="thumb small">
         <template v-if="isVideo(p)">
           <div class="thumb video">
@@ -24,7 +24,7 @@
                :width="thumbSize" :height="thumbSize"
                loading="lazy" decoding="async" />
         </template>
-        <div v-if="p.is_profile" class="badge">Profile</div>
+        <div v-if="p.is_profile" class="badge">Profil</div>
         <div v-if="idx === visiblePhotos.length - 1 && extraCount > 0" class="badge-count">+{{ extraCount }}</div>
       </div>
     </div>
@@ -34,7 +34,7 @@
       <div class="modal-content">
         <div class="modal-header">
           <h3 style="margin:0">Album</h3>
-          <button class="btn ghost" @click="showAlbum = false">Close</button>
+          <button class="btn ghost" @click="showAlbum = false">Fermer</button>
         </div>
         <div class="photo-grid">
           <div class="photo" v-for="p in photos" :key="p.id">
@@ -46,10 +46,10 @@
                    :alt="p.original_name || 'photo'"
                    loading="lazy" decoding="async" />
             </template>
-            <div v-if="p.is_profile" class="badge">Profile</div>
+            <div v-if="p.is_profile" class="badge">Profil</div>
             <div class="actions" style="padding:8px">
-              <button class="btn ghost" @click.prevent="makeProfile(p)">Set profile</button>
-              <button class="btn ghost" @click.prevent="removePhoto(p)">Delete</button>
+              <button class="btn ghost" @click.prevent="makeProfile(p)">Définir comme profil</button>
+              <button class="btn ghost" @click.prevent="removePhoto(p)">Supprimer</button>
             </div>
           </div>
         </div>

@@ -11,7 +11,7 @@
             <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right:6px"><path d="M12 5c.55 0 1 .45 1 1v5h5c.55 0 1 .45 1 1s-.45 1-1 1h-5v5c0 .55-.45 1-1 1s-1-.45-1-1v-5H6c-.55 0-1-.45-1-1s.45-1 1-1h5V6c0-.55.45-1 1-1z"/></svg>
             ajouter un animal
           </router-link>
-          <div class="avatar-mini" title="Profile"></div>
+          <div class="avatar-mini" title="Profil"></div>
         </div>
       </div>
     </header>
@@ -28,9 +28,9 @@
     <footer class="site-footer">
       <div class="site-footer-inner">
         <div class="links">
-          <a href="#" @click.prevent>Company</a>
+          <a href="#" @click.prevent>Entreprise</a>
           <a href="#" @click.prevent>Support</a>
-          <a href="#" @click.prevent>Legal</a>
+          <a href="#" @click.prevent>Mentions légales</a>
         </div>
         <div class="icons">
           <span title="Version">v1.0</span>

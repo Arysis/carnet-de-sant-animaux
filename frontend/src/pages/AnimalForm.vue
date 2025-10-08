@@ -1,39 +1,39 @@
 <template>
   <div class="page">
     <div class="card">
-      <h2 style="margin-top:0">{{ isEdit ? 'Edit Animal' : 'Add Animal' }}</h2>
+      <h2 style="margin-top:0">{{ isEdit ? 'Modifier l\'animal' : 'Ajouter un animal' }}</h2>
       <form @submit.prevent="submit">
         <div class="form-row">
           <div>
-            <div class="label">Name</div>
+            <div class="label">Nom</div>
             <input class="input" v-model="form.name" required placeholder="Fido" />
           </div>
           <div>
-            <div class="label">Breed</div>
+            <div class="label">Race</div>
             <input class="input" v-model="form.breed" placeholder="Labrador" />
           </div>
         </div>
         <div class="form-row" style="margin-top:8px">
           <div>
-            <div class="label">Age</div>
+            <div class="label">Âge</div>
             <input class="input" type="number" v-model.number="form.age" />
           </div>
           <div>
-            <div class="label">Sex</div>
+            <div class="label">Sexe</div>
             <select class="select" v-model="form.sex">
               <option value="">—</option>
-              <option value="M">Male</option>
-              <option value="F">Female</option>
+              <option value="M">Mâle</option>
+              <option value="F">Femelle</option>
             </select>
           </div>
         </div>
         <div class="form-row" style="margin-top:8px">
           <div>
-            <div class="label">Species</div>
-            <input class="input" v-model="form.species" placeholder="Dog, Rat, Guinea pig, Cat..." />
+            <div class="label">Espèce</div>
+            <input class="input" v-model="form.species" placeholder="Chien, Rat, Cochon d\'Inde, Chat..." />
           </div>
           <div>
-            <div class="label">Default weight unit</div>
+            <div class="label">Unité de poids par défaut</div>
             <select class="select" v-model="form.default_weight_unit">
               <option value="kg">kg</option>
               <option value="g">g</option>
@@ -42,31 +42,31 @@
         </div>
         <div class="form-row" style="margin-top:8px">
           <div>
-            <div class="label">Height (cm)</div>
+            <div class="label">Taille (cm)</div>
             <input class="input" type="number" step="0.1" v-model.number="form.height_cm" />
           </div>
           <div>
-            <div class="label">Weight (kg)</div>
+            <div class="label">Poids (kg)</div>
             <input class="input" type="number" step="0.1" v-model.number="form.weight_kg" />
           </div>
         </div>
         <div class="form-row" style="margin-top:8px">
           <div>
-            <div class="label">Birth date</div>
+            <div class="label">Date de naissance</div>
             <input class="input" type="date" v-model="form.birth_date" />
           </div>
           <div>
-            <div class="label">Death date (if deceased)</div>
+            <div class="label">Date de décès (si applicable)</div>
             <input class="input" type="date" v-model="form.death_date" />
           </div>
         </div>
         <div style="margin-top:8px">
-          <div class="label">Microchip #</div>
+          <div class="label">N° de puce</div>
           <input class="input" v-model="form.microchip_number" />
         </div>
         <div class="actions" style="margin-top:12px">
-          <button class="btn primary" type="submit">{{ isEdit ? 'Save' : 'Create' }}</button>
-          <button class="btn ghost" type="button" @click="$router.back()">Cancel</button>
+          <button class="btn primary" type="submit">{{ isEdit ? 'Enregistrer' : 'Créer' }}</button>
+          <button class="btn ghost" type="button" @click="$router.back()">Annuler</button>
         </div>
       </form>
     </div>

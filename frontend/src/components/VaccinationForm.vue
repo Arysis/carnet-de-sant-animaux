@@ -4,8 +4,8 @@
     <form @submit.prevent="add">
       <div class="form-row">
         <div>
-          <div class="label">Vaccine</div>
-          <input class="input" v-model="form.vaccine_name" placeholder="Rabies" required />
+          <div class="label">Vaccin</div>
+          <input class="input" v-model="form.vaccine_name" placeholder="Rage" required />
         </div>
         <div>
           <div class="label">Date</div>
@@ -14,17 +14,17 @@
       </div>
       <div style="margin-top:8px">
         <div class="label">Notes</div>
-        <input class="input" v-model="form.notes" placeholder="Optional notes" />
+        <input class="input" v-model="form.notes" placeholder="Notes facultatives" />
       </div>
       <div class="actions" style="margin-top:10px">
-        <button class="btn primary" type="submit">Add Vaccination</button>
+        <button class="btn primary" type="submit">Ajouter une vaccination</button>
       </div>
     </form>
 
     <table class="table" style="margin-top:12px">
       <thead>
         <tr>
-          <th>Vaccine</th>
+          <th>Vaccin</th>
           <th>Date</th>
           <th>Notes</th>
           <th></th>
@@ -35,7 +35,7 @@
           <td>{{ v.vaccine_name }}</td>
           <td>{{ v.date }}</td>
           <td>{{ v.notes }}</td>
-          <td><button class="btn ghost" @click="remove(v.id)">Delete</button></td>
+          <td><button class="btn ghost" @click="remove(v.id)">Supprimer</button></td>
         </tr>
       </tbody>
     </table>
