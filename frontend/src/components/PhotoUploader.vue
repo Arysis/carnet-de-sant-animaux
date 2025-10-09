@@ -1,8 +1,11 @@
 <template>
   <div class="photo-uploader">
-    <h3 style="margin-top:0">Photos et vidéos</h3>
-    <div class="actions">
-      <input ref="fileInput" type="file" multiple accept="image/*,video/*" @change="onFiles" />
+    <div class="header">
+      <h3 style="margin:0">Photos et vidéos</h3>
+      <div class="actions">
+        <input ref="fileInput" type="file" multiple accept="image/*,video/*" @change="onFiles" style="display:none" />
+        <button class="btn upload-btn" type="button" @click="fileInput && fileInput.click()" aria-label="Ajouter une image">Ajouter une image</button>
+      </div>
     </div>
 
     <!-- Empty state -->
@@ -185,6 +188,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .photo-uploader { width: 100%; flex: 1 1 auto; display: block; --thumb: 130px; --gap: 8px; }
+.header { display:flex; align-items:center; justify-content:space-between; gap: 12px; }
+.actions { display:flex; justify-content:flex-end; align-items:center; gap: 8px; margin-top: 0; }
+.btn.upload-btn { background-color: #10b981; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.btn.upload-btn:hover { background-color: #0ea371; }
 .thumb-strip { display:flex; gap: var(--gap); overflow:hidden; margin-top: 12px; cursor: pointer; width: 100%; flex-wrap: nowrap; }
 .thumb { position:relative; border-radius: 12px; overflow:hidden; border:1px solid #eee; }
 .thumb.small { width: var(--thumb); height: var(--thumb); }
