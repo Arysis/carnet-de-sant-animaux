@@ -15,10 +15,6 @@
         </div>
         <div class="form-row mt-8">
           <div>
-            <div class="label">Âge</div>
-            <input class="input" type="number" v-model.number="form.age" />
-          </div>
-          <div>
             <div class="label">Sexe</div>
             <select class="select" v-model="form.sex">
               <option value="">—</option>
@@ -83,21 +79,23 @@ const router = useRouter();
 const idParam = route.params.id ? Number(route.params.id) : null;
 const isEdit = computed(() => !!idParam && route.name === 'animal-edit');
 
-const form = reactive({ name: '', age: null, sex: '', breed: '', height_cm: null, weight_kg: null, microchip_number: '', species: '', default_weight_unit: 'kg', birth_date: '', death_date: '' });
+const form = reactive({ name: '', sex: '', breed: '', height_cm: null, weight_kg: null, microchip_number: '', species: '', default_weight_unit: 'kg', birth_date: '', death_date: '' });
 
 onMounted(async () => {
   if (isEdit.value) {
     const a = await getAnimal(idParam);
-    Object.assign(form, a);
+    const { age, ...rest } = a || {};
+    Object.assign(form, rest);
   }
 });
 
 const submit = async () => {
+  const { age, ...payload } = { ...form };
   if (isEdit.value) {
-    await updateAnimal(idParam, form);
+    await updateAnimal(idParam, payload);
     router.push(`/animals/${idParam}`);
   } else {
-    const created = await createAnimal(form);
+    const created = await createAnimal(payload);
     router.push(`/animals/${created.id}`);
   }
 };
