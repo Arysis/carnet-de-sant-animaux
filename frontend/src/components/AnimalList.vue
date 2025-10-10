@@ -2,8 +2,8 @@
   <div class="home-layout">
     <!-- Main content: grouped by species -->
     <section class="main">
-      <div class="section-title" style="margin:16px;">
-        <h2 style="margin:0; color: var(--primary)">Bienvenue dans votre famille d'animaux !</h2>
+      <div class="section-title-wrap">
+        <h2 class="welcome-title">Bienvenue dans votre famille d'animaux !</h2>
       </div>
       <div v-for="section in orderedSections" :key="section.key" class="section">
         <div class="section-head" @click="toggle(section.key)" role="button" tabindex="0">
@@ -132,28 +132,4 @@ const toggle = (key) => {
 };
 </script>
 
-<style scoped>
-.home-layout { display: grid; grid-template-columns: 1fr; gap: 0; }
-.muted { color:#6b7280; font-size: 12px; }
-
-.main { min-width: 0; padding: 0 16px 24px; }
-.section { margin-bottom: 20px; }
-.section-head { display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; }
-.section-title { margin: 0; color: #1f2937; }
-.section-underline { height: 1px; background: #e5e7eb; margin: 8px 0 12px; }
-.chev { display:inline-block; transition: transform .15s ease; }
-.chev.open { transform: rotate(180deg); }
-.card-row { display: flex; flex-wrap: wrap; gap: 20px; justify-content: flex-start; align-items: flex-start; }
-.pet-card { flex: 0 0 240px; background:#fff; border:1px solid #e5e7eb; border-radius: 12px; padding: 16px; text-align:center; cursor:pointer; transition: box-shadow .15s ease, transform .1s ease; }
-.pet-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,0.06); transform: translateY(-2px); }
-.circle { width:120px; height:120px; border-radius:999px; border:3px solid #6bd37b; margin: 0 auto 10px; background:#f8fafc; overflow:hidden; display:flex; align-items:center; justify-content:center; }
-.circle img { width:100%; height:100%; object-fit:cover; border-radius:999px; }
-.pet-name { font-weight:600; margin-bottom:4px; }
-.pet-sub { color:#6b7280; font-size: 14px; }
-.cta-add { display:flex; justify-content:center; margin-top: 24px; }
-
-@media (max-width: 900px) {
-  .home-layout { grid-template-columns: 1fr; }
-  .sidebar { position: static; height: auto; border-right: none; }
-}
-</style>
+<style scoped src="../assets/css/AnimalList.css"></style>

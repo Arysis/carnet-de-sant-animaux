@@ -1,6 +1,6 @@
 <template>
   <div class="card">
-    <h3 style="margin-top:0">Dossier médical</h3>
+    <h3 class="title">Dossier médical</h3>
     <div class="form-row">
       <div>
         <div class="label">Antécédents</div>
@@ -11,11 +11,11 @@
         <textarea class="textarea" rows="4" v-model="local.treatments" />
       </div>
     </div>
-    <div style="margin-top:8px">
+    <div class="mt-8">
       <div class="label">Notes</div>
       <textarea class="textarea" rows="3" v-model="local.notes" />
     </div>
-    <div class="actions" style="margin-top:10px">
+    <div class="actions mt-10">
       <button class="btn primary" @click="save">Enregistrer</button>
     </div>
   </div>
@@ -40,3 +40,5 @@ const save = () => {
   emit('save');
 };
 </script>
+
+<style scoped src="@/assets/css/MedicalHistory.css"></style>

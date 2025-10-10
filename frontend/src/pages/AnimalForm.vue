@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <div class="card">
-      <h2 style="margin-top:0">{{ isEdit ? 'Modifier l\'animal' : 'Ajouter un animal' }}</h2>
+      <h2 class="title-h2">{{ isEdit ? 'Modifier l\'animal' : 'Ajouter un animal' }}</h2>
       <form @submit.prevent="submit">
         <div class="form-row">
           <div>
@@ -13,7 +13,7 @@
             <input class="input" v-model="form.breed" placeholder="Labrador" />
           </div>
         </div>
-        <div class="form-row" style="margin-top:8px">
+        <div class="form-row mt-8">
           <div>
             <div class="label">Âge</div>
             <input class="input" type="number" v-model.number="form.age" />
@@ -27,7 +27,7 @@
             </select>
           </div>
         </div>
-        <div class="form-row" style="margin-top:8px">
+        <div class="form-row mt-8">
           <div>
             <div class="label">Espèce</div>
             <input class="input" v-model="form.species" placeholder="Chien, Rat, Cochon d\'Inde, Chat..." />
@@ -40,7 +40,7 @@
             </select>
           </div>
         </div>
-        <div class="form-row" style="margin-top:8px">
+        <div class="form-row mt-8">
           <div>
             <div class="label">Taille (cm)</div>
             <input class="input" type="number" step="0.1" v-model.number="form.height_cm" />
@@ -50,7 +50,7 @@
             <input class="input" type="number" step="0.1" v-model.number="form.weight_kg" />
           </div>
         </div>
-        <div class="form-row" style="margin-top:8px">
+        <div class="form-row mt-8">
           <div>
             <div class="label">Date de naissance</div>
             <input class="input" type="date" v-model="form.birth_date" />
@@ -60,11 +60,11 @@
             <input class="input" type="date" v-model="form.death_date" />
           </div>
         </div>
-        <div style="margin-top:8px">
+        <div class="mt-8">
           <div class="label">N° de puce</div>
           <input class="input" v-model="form.microchip_number" />
         </div>
-        <div class="actions" style="margin-top:12px">
+        <div class="actions mt-12">
           <button class="btn primary" type="submit">{{ isEdit ? 'Enregistrer' : 'Créer' }}</button>
           <button class="btn ghost" type="button" @click="$router.back()">Annuler</button>
         </div>
@@ -102,3 +102,5 @@ const submit = async () => {
   }
 };
 </script>
+
+<style scoped src="@/assets/css/AnimalForm.css"></style>

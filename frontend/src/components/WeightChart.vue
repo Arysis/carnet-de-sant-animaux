@@ -60,7 +60,4 @@ onMounted(render);
 watch(() => props.weights, render, { deep: true });
 </script>
 
-<style scoped>
-.card { height: 280px; }
-canvas { width: 100% !important; height: 220px !important; }
-</style>
+<style scoped src="@/assets/css/WeightChart.css"></style>

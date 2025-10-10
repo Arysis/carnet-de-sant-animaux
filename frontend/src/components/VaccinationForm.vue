@@ -1,6 +1,6 @@
 <template>
   <div class="card">
-    <h3 style="margin-top:0">Vaccinations</h3>
+    <h3 class="title">Vaccinations</h3>
     <form @submit.prevent="add">
       <div class="form-row">
         <div>
@@ -12,16 +12,16 @@
           <input class="input" type="date" v-model="form.date" required />
         </div>
       </div>
-      <div style="margin-top:8px">
+      <div class="mt-8">
         <div class="label">Notes</div>
         <input class="input" v-model="form.notes" placeholder="Notes facultatives" />
       </div>
-      <div class="actions" style="margin-top:10px">
+      <div class="actions mt-10">
         <button class="btn primary" type="submit">Ajouter une vaccination</button>
       </div>
     </form>
 
-    <table class="table" style="margin-top:12px">
+    <table class="table mt-12">
       <thead>
         <tr>
           <th>Vaccin</th>
@@ -70,3 +70,5 @@ const remove = async (id) => {
 
 onMounted(load);
 </script>
+
+<style scoped src="@/assets/css/VaccinationForm.css"></style>

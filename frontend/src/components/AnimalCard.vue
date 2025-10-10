@@ -1,10 +1,10 @@
 <template>
-  <div class="card" @click="$router.push(`/animals/${animal.id}`)" style="cursor:pointer">
-    <div style="display:flex; gap:12px; align-items:center;">
+  <div class="card clickable" @click="$router.push(`/animals/${animal.id}`)">
+    <div class="row">
       <img v-if="animal.profile_url" :src="animal.profile_url" alt="profil" class="avatar" />
       <div>
-        <h3 style="margin:0 0 6px">{{ animal.name }}</h3>
-        <div style="color:#6b7280">{{ animal.breed || '—' }}</div>
+        <h3 class="title">{{ animal.name }}</h3>
+        <div class="sub-muted">{{ animal.breed || '—' }}</div>
       </div>
     </div>
   </div>
@@ -16,6 +16,4 @@ defineProps({
 });
 </script>
 
-<style scoped>
-.avatar { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid #eee; }
-</style>
+<style scoped src="@/assets/css/AnimalCard.css"></style>

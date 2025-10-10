@@ -1,7 +1,7 @@
 <template>
   <div class="card">
-    <div style="display:flex; align-items:center; justify-content:space-between;">
-      <h3 style="margin:0">Ajouter un poids</h3>
+    <div class="header">
+      <h3 class="title">Ajouter un poids</h3>
       <button class="btn ghost" @click="showList = !showList" :aria-expanded="showList" aria-controls="weights-table">
         <span v-if="showList">▾ Masquer la liste</span>
         <span v-else>▸ Afficher la liste</span>
@@ -15,21 +15,21 @@
         </div>
         <div>
           <div class="label">Poids</div>
-          <div style="display:flex; gap:8px; align-items:center;">
+          <div class="row-flex">
             <input class="input" type="number" step="0.01" v-model.number="form.weight" required />
-            <select class="select" v-model="form.weight_unit" style="max-width:90px">
+            <select class="select select-narrow" v-model="form.weight_unit">
               <option value="kg">kg</option>
               <option value="g">g</option>
             </select>
           </div>
         </div>
       </div>
-      <div class="actions" style="margin-top:10px">
+      <div class="actions mt-10">
         <button class="btn primary" type="submit">Ajouter</button>
       </div>
     </form>
 
-    <table class="table" id="weights-table" style="margin-top:12px" v-show="showList">
+    <table class="table mt-12" id="weights-table" v-show="showList">
       <thead>
         <tr>
           <th>Date</th>
@@ -92,3 +92,5 @@ const formatWeight = (w) => {
   return `${Number(w.weight_kg || 0).toFixed(2)} kg`;
 };
 </script>
+
+<style scoped src="../assets/css/WeightForm.css"></style>

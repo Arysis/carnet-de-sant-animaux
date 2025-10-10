@@ -1,15 +1,15 @@
 <template>
   <div class="page" v-if="animal">
-    <div class="card" style="margin: 16px 16px 16px 0; display:flex; gap:16px; align-items:center;">
+    <div class="card card-header">
       <img v-if="animal.profilePhoto"
            :src="animal.profilePhoto.url"
            :srcset="srcSetFor(animal.profilePhoto.url, 96)"
            sizes="96px"
            class="avatar" width="96" height="96" loading="lazy" decoding="async" />
-      <div style="flex:1">
-        <h2 style="margin:0 0 6px">{{ animal.name }}</h2>
-        <div style="color:#6b7280">{{ animal.species ? animal.species + (animal.breed ? ' • ' + animal.breed : '') : (animal.breed || '—') }}</div>
-        <div style="margin-top:6px; display:flex; gap:12px; flex-wrap:wrap; font-size:14px; color:#374151;">
+      <div class="flex-1">
+        <h2 class="title-h2">{{ animal.name }}</h2>
+        <div class="muted">{{ animal.species ? animal.species + (animal.breed ? ' • ' + animal.breed : '') : (animal.breed || '—') }}</div>
+        <div class="info-row">
           <div><strong>Sexe :</strong> {{ animal.sex || '—' }}</div>
           <div v-if="animal.birth_date"><strong>Naissance :</strong> {{ formatDate(animal.birth_date) }}</div>
           <div v-if="animal.death_date"><strong>Décès :</strong> {{ formatDate(animal.death_date) }}</div>
@@ -22,7 +22,7 @@
       </div>
     </div>
 
-    <div class="card" style="margin: 16px 16px 16px 0; display:flex; gap:16px; align-items:center;">
+    <div class="card card-header">
       <PhotoUploader :animalId="animal.id" />
     </div>
 
@@ -31,12 +31,12 @@
       <VaccinationForm :animalId="animal.id" />
     </div>
 
-    <div class="card full-span" style="margin-top:16px">
+    <div class="card full-span mt-16">
       <WeightChart :weights="animal.weights" />
     </div>
 
-    <div class="card" style="margin-top:16px">
-      <h3 style="margin-top:0">Poids</h3>
+    <div class="card mt-16">
+      <h3 class="title-h3">Poids</h3>
       <WeightForm :animalId="animal.id" :defaultUnit="animal.default_weight_unit || 'kg'" />
     </div>
   </div>
@@ -146,6 +146,4 @@ const ageText = computed(() => {
 });
 </script>
 
-<style scoped>
-.avatar { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; border: 1px solid #eee; }
-</style>
+<style scoped src="@/assets/css/AnimalDetail.css"></style>

@@ -1,0 +1,8 @@
+/* Scoped styles for WeightForm.vue */
+
+.header { display:flex; align-items:center; justify-content:space-between; }
+.title { margin: 0; }
+.row-flex { display:flex; gap:8px; align-items:center; }
+.select-narrow { max-width: 90px; }
+.mt-10 { margin-top: 10px; }
+.mt-12 { margin-top: 12px; }
