@@ -42,3 +42,12 @@
 
 /* Utilities */
 .hidden-input { display: none; }
+
+/* Full-screen viewer (lightbox) */
+.viewer-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; display:flex; align-items:center; justify-content:center; }
+.viewer-content { max-width: 92vw; max-height: 88vh; display:flex; align-items:center; justify-content:center; }
+.viewer-media { max-width: 92vw; max-height: 88vh; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); background:#000; }
+.viewer-close { position:absolute; top: 18px; right: 18px; background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+.viewer-nav { position:absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); font-size: 24px; width: 40px; height: 40px; border-radius: 999px; display:flex; align-items:center; justify-content:center; }
+.viewer-nav.prev { left: 18px; }
+.viewer-nav.next { right: 18px; }

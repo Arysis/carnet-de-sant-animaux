@@ -40,7 +40,7 @@
           <button class="btn ghost" @click="showAlbum = false">Fermer</button>
         </div>
         <div class="photo-grid">
-          <div class="photo" v-for="p in photos" :key="p.id">
+          <div class="photo" v-for="(p, i) in photos" :key="p.id" @click="openViewer(i)">
             <template v-if="isVideo(p)">
               <video :src="p.url" controls preload="metadata" playsinline class="video-el"></video>
             </template>
@@ -57,6 +57,23 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Full-screen Viewer (Lightbox) -->
+    <div v-if="showViewer" class="viewer-modal" @click.self="closeViewer" @keyup.esc="closeViewer" tabindex="0" ref="viewerRoot">
+      <button class="viewer-close btn ghost" @click="closeViewer" aria-label="Fermer">✕</button>
+      <button class="viewer-nav prev btn ghost" @click.stop="prev" aria-label="Précédent">‹</button>
+      <div class="viewer-content">
+        <template v-if="current && isVideo(current)">
+          <video :src="current.url" controls autoplay playsinline class="viewer-media"></video>
+        </template>
+        <template v-else>
+          <img :src="current && current.url"
+               :alt="current && (current.original_name || 'photo')"
+               class="viewer-media" />
+        </template>
+      </div>
+      <button class="viewer-nav next btn ghost" @click.stop="next" aria-label="Suivant">›</button>
     </div>
   </div>
 </template>
@@ -89,6 +106,28 @@ const visiblePhotos = computed(() => photos.value.slice(0, maxPerRow.value));
 const extraCount = computed(() => Math.max(photos.value.length - maxPerRow.value, 0));
 
 const openAlbum = () => { if (photos.value.length >= 1) showAlbum.value = true; };
+
+// Viewer (lightbox) state
+const showViewer = ref(false);
+const currentIndex = ref(0);
+const viewerRoot = ref(null);
+const current = computed(() => photos.value[currentIndex.value] || null);
+
+const openViewer = (index) => {
+  currentIndex.value = index;
+  showViewer.value = true;
+  // focus to capture Esc
+  requestAnimationFrame(() => viewerRoot.value && viewerRoot.value.focus());
+};
+const closeViewer = () => { showViewer.value = false; };
+const prev = () => {
+  if (!photos.value.length) return;
+  currentIndex.value = (currentIndex.value - 1 + photos.value.length) % photos.value.length;
+};
+const next = () => {
+  if (!photos.value.length) return;
+  currentIndex.value = (currentIndex.value + 1) % photos.value.length;
+};
 
 // Detect if a media record is a video.
 // Prefer `mime_type` if present (backend stores it on upload). Fallback to file extension.
