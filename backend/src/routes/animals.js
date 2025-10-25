@@ -3,6 +3,18 @@ import db from '../db.js';
 
 const router = Router();
 
+// Helper to compute age (in years, integer) from birth_date (YYYY-MM-DD or ISO string)
+function computeAgeYears(birth) {
+  if (!birth) return null;
+  const d = new Date(birth);
+  if (isNaN(d)) return null;
+  const today = new Date();
+  let years = today.getFullYear() - d.getFullYear();
+  const m = today.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < d.getDate())) years--;
+  return years < 0 ? null : years;
+}
+
 router.get('/', (req, res) => {
   const rows = db.prepare(`
     SELECT a.*, (
@@ -11,11 +23,13 @@ router.get('/', (req, res) => {
     FROM animals a
     ORDER BY a.created_at DESC
   `).all();
-  const withProfileUrl = rows.map(r => ({
-    ...r,
-    profile_url: r.profile_filename ? `/uploads/${r.profile_filename}` : null
-  }));
-  res.json(withProfileUrl);
+  const withComputed = rows.map(r => {
+    const profile_url = r.profile_filename ? `/uploads/${r.profile_filename}` : null;
+    const age = computeAgeYears(r.birth_date);
+    const { profile_filename, ...rest } = r;
+    return { ...rest, profile_url, age };
+  });
+  res.json(withComputed);
 });
 
 router.get('/:id', (req, res) => {
@@ -29,16 +43,17 @@ router.get('/:id', (req, res) => {
     .map(p => ({ ...p, url: `/uploads/${p.filename}` }));
 
   const profilePhoto = photos.find(p => p.is_profile === 1) || null;
-  res.json({ ...animal, weights, vaccinations, photos, profilePhoto });
+  const age = computeAgeYears(animal.birth_date);
+  res.json({ ...animal, age, weights, vaccinations, photos, profilePhoto });
 });
 
 router.post('/', (req, res) => {
-  const { name, age, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date } = req.body || {};
+  const { name, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date } = req.body || {};
   if (!name) return res.status(400).json({ error: 'Name is required' });
   const info = db.prepare(`
-    INSERT INTO animals (name, age, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date)
-    VALUES (@name, @age, @sex, @breed, @height_cm, @weight_kg, @microchip_number, @antecedents, @treatments, @notes, @species, COALESCE(@default_weight_unit, 'kg'), @birth_date, @death_date)
-  `).run({ name, age, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date });
+    INSERT INTO animals (name, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date)
+    VALUES (@name, @sex, @breed, @height_cm, @weight_kg, @microchip_number, @antecedents, @treatments, @notes, @species, COALESCE(@default_weight_unit, 'kg'), @birth_date, @death_date)
+  `).run({ name, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date });
   const created = db.prepare('SELECT * FROM animals WHERE id = ?').get(info.lastInsertRowid);
   res.status(201).json(created);
 });
@@ -48,11 +63,10 @@ router.put('/:id', (req, res) => {
   const exists = db.prepare('SELECT id FROM animals WHERE id = ?').get(id);
   if (!exists) return res.status(404).json({ error: 'Animal not found' });
 
-  const { name, age, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date } = req.body || {};
+  const { name, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date } = req.body || {};
   db.prepare(`
     UPDATE animals SET
       name = COALESCE(@name, name),
-      age = COALESCE(@age, age),
       sex = COALESCE(@sex, sex),
       breed = COALESCE(@breed, breed),
       height_cm = COALESCE(@height_cm, height_cm),
@@ -66,7 +80,7 @@ router.put('/:id', (req, res) => {
       birth_date = COALESCE(@birth_date, birth_date),
       death_date = COALESCE(@death_date, death_date)
     WHERE id = @id
-  `).run({ id, name, age, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date });
+  `).run({ id, name, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date });
 
   const updated = db.prepare('SELECT * FROM animals WHERE id = ?').get(id);
   res.json(updated);
