@@ -32,7 +32,7 @@
     </div>
 
     <div class="card full-span mt-16">
-      <WeightChart :weights="animal.weights" />
+      <WeightChart :weights="animal.weights" :birthDate="animal.birth_date" :breed="animal.breed" />
     </div>
 
     <div class="card mt-16">
