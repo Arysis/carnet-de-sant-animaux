@@ -1,96 +1,75 @@
 import { Router } from 'express';
 import db from '../db.js';
+import { animalOf, bad, wrap, text, date, kilos, weightUnit } from '../http.js';
+import { listReminders } from '../reminders.js';
+import { removeFiles } from '../media.js';
 
 const router = Router();
 
-// Helper to compute age (in years, integer) from birth_date (YYYY-MM-DD or ISO string)
-function computeAgeYears(birth) {
-  if (!birth) return null;
-  const d = new Date(birth);
-  if (isNaN(d)) return null;
-  const today = new Date();
-  let years = today.getFullYear() - d.getFullYear();
-  const m = today.getMonth() - d.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < d.getDate())) years--;
-  return years < 0 ? null : years;
+function fields(b) {
+  const unit = weightUnit(b.default_weight_unit);
+  const f = {
+    name: text(b.name, 'Le nom', { required: true, max: 60 }), species: text(b.species, 'L’espèce', { max: 60 }),
+    breed: text(b.breed, 'La race', { max: 100 }), sex: ['M', 'F'].includes(b.sex) ? b.sex : null,
+    birth_date: date(b.birth_date, 'La naissance'), death_date: date(b.death_date, 'Le décès'),
+    microchip_number: text(b.microchip_number, 'Le numéro de puce', { max: 40 }),
+    allergies: text(b.allergies, 'Les allergies', { max: 500 }), neutered: text(b.neutered, 'La stérilisation', { max: 100 }),
+    notes: text(b.notes, 'Les notes', { max: 10000 }), default_weight_unit: unit,
+    weight_goal_kg: kilos(b.weight_goal, unit), weight_goal_since: date(b.weight_goal_since, 'Le début du régime')
+  };
+  if (f.birth_date && f.death_date && f.death_date < f.birth_date) throw bad('Le décès ne peut pas précéder la naissance');
+  return f;
 }
+const lastWeight = `(SELECT weight_kg FROM weights w WHERE w.animal_id = a.id ORDER BY date DESC, id DESC LIMIT 1)`;
+const profile = `(SELECT id FROM photos p WHERE p.animal_id = a.id AND p.is_profile = 1 ORDER BY id DESC LIMIT 1)`;
 
-router.get('/', (req, res) => {
-  const rows = db.prepare(`
-    SELECT a.*, (
-      SELECT filename FROM photos p WHERE p.animal_id = a.id AND p.is_profile = 1 ORDER BY uploaded_at DESC LIMIT 1
-    ) as profile_filename
-    FROM animals a
-    ORDER BY a.created_at DESC
-  `).all();
-  const withComputed = rows.map(r => {
-    const profile_url = r.profile_filename ? `/uploads/${r.profile_filename}` : null;
-    const age = computeAgeYears(r.birth_date);
-    const { profile_filename, ...rest } = r;
-    return { ...rest, profile_url, age };
+router.get('/animals', (req, res) => {
+  res.json(db.prepare(`SELECT a.id, a.name, a.species, a.breed, a.birth_date, a.death_date, a.default_weight_unit, a.weight_goal_kg,
+    COALESCE(${lastWeight}, a.weight_kg) AS last_weight,
+    (a.death_date IS NULL AND EXISTS (SELECT 1 FROM vaccinations v WHERE v.animal_id = a.id)
+      AND NOT EXISTS (SELECT 1 FROM vaccinations v WHERE v.animal_id = a.id AND v.valid_until IS NOT NULL)) AS undated_vaccines, ${profile} AS photo_id
+    FROM animals a WHERE a.household_id = ? ORDER BY a.created_at, a.id`).all(req.user.household_id));
+});
+
+router.get('/reminders', (req, res) => res.json(listReminders(req.user.household_id)));
+
+router.get('/animals/:id', wrap((req, res) => {
+  const a = animalOf(req, req.params.id);
+  const all = (sql) => db.prepare(sql).all(a.id);
+  const { household_id, age, ...rest } = a;
+  res.json({
+    ...rest,
+    photo_id: db.prepare(`SELECT ${profile} AS id FROM animals a WHERE a.id = ?`).get(a.id).id,
+    weights: all('SELECT id, date, weight_kg FROM weights WHERE animal_id = ? ORDER BY date, id'),
+    vaccinations: all('SELECT * FROM vaccinations WHERE animal_id = ? ORDER BY date DESC, id DESC'),
+    cares: all('SELECT * FROM cares WHERE animal_id = ? ORDER BY next_due IS NULL, next_due, id'),
+    events: all('SELECT * FROM events WHERE animal_id = ? ORDER BY date DESC, id DESC'),
+    photos: all(`SELECT id, mime_type, is_profile, caption, COALESCE(taken_at, substr(uploaded_at, 1, 10)) AS date, taken_at IS NULL AS date_guessed
+      FROM photos WHERE animal_id = ? ORDER BY date DESC, id DESC`),
+    reminders: listReminders(req.user.household_id, a.id)
   });
-  res.json(withComputed);
-});
+}));
 
-router.get('/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const animal = db.prepare('SELECT * FROM animals WHERE id = ?').get(id);
-  if (!animal) return res.status(404).json({ error: 'Animal not found' });
+router.post('/animals', wrap((req, res) => {
+  const f = { ...fields(req.body), household_id: req.user.household_id };
+  const cols = Object.keys(f);
+  const r = db.prepare(`INSERT INTO animals (${cols.join(', ')}) VALUES (${cols.map((c) => '@' + c).join(', ')})`).run(f);
+  res.status(201).json({ id: r.lastInsertRowid });
+}));
 
-  const weights = db.prepare('SELECT * FROM weights WHERE animal_id = ? ORDER BY date').all(id);
-  const vaccinations = db.prepare('SELECT * FROM vaccinations WHERE animal_id = ? ORDER BY date DESC').all(id);
-  const photos = db.prepare('SELECT * FROM photos WHERE animal_id = ? ORDER BY uploaded_at DESC').all(id)
-    .map(p => ({ ...p, url: `/uploads/${p.filename}` }));
+router.put('/animals/:id', wrap((req, res) => {
+  const a = animalOf(req, req.params.id);
+  const f = fields(req.body);
+  db.prepare(`UPDATE animals SET ${Object.keys(f).map((c) => `${c} = @${c}`).join(', ')} WHERE id = @id`).run({ ...f, id: a.id });
+  res.json({ id: a.id });
+}));
 
-  const profilePhoto = photos.find(p => p.is_profile === 1) || null;
-  const age = computeAgeYears(animal.birth_date);
-  res.json({ ...animal, age, weights, vaccinations, photos, profilePhoto });
-});
-
-router.post('/', (req, res) => {
-  const { name, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date } = req.body || {};
-  if (!name) return res.status(400).json({ error: 'Name is required' });
-  const info = db.prepare(`
-    INSERT INTO animals (name, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date)
-    VALUES (@name, @sex, @breed, @height_cm, @weight_kg, @microchip_number, @antecedents, @treatments, @notes, @species, COALESCE(@default_weight_unit, 'kg'), @birth_date, @death_date)
-  `).run({ name, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date });
-  const created = db.prepare('SELECT * FROM animals WHERE id = ?').get(info.lastInsertRowid);
-  res.status(201).json(created);
-});
-
-router.put('/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const exists = db.prepare('SELECT id FROM animals WHERE id = ?').get(id);
-  if (!exists) return res.status(404).json({ error: 'Animal not found' });
-
-  const { name, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date } = req.body || {};
-  db.prepare(`
-    UPDATE animals SET
-      name = COALESCE(@name, name),
-      sex = COALESCE(@sex, sex),
-      breed = COALESCE(@breed, breed),
-      height_cm = COALESCE(@height_cm, height_cm),
-      weight_kg = COALESCE(@weight_kg, weight_kg),
-      microchip_number = COALESCE(@microchip_number, microchip_number),
-      antecedents = COALESCE(@antecedents, antecedents),
-      treatments = COALESCE(@treatments, treatments),
-      notes = COALESCE(@notes, notes),
-      species = COALESCE(@species, species),
-      default_weight_unit = COALESCE(@default_weight_unit, default_weight_unit),
-      birth_date = COALESCE(@birth_date, birth_date),
-      death_date = COALESCE(@death_date, death_date)
-    WHERE id = @id
-  `).run({ id, name, sex, breed, height_cm, weight_kg, microchip_number, antecedents, treatments, notes, species, default_weight_unit, birth_date, death_date });
-
-  const updated = db.prepare('SELECT * FROM animals WHERE id = ?').get(id);
-  res.json(updated);
-});
-
-router.delete('/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const info = db.prepare('DELETE FROM animals WHERE id = ?').run(id);
-  if (info.changes === 0) return res.status(404).json({ error: 'Animal not found' });
-  res.json({ success: true });
-});
+router.delete('/animals/:id', wrap((req, res) => {
+  const a = animalOf(req, req.params.id);
+  const photos = db.prepare('SELECT * FROM photos WHERE animal_id = ?').all(a.id);
+  db.prepare('DELETE FROM animals WHERE id = ?').run(a.id);
+  photos.forEach(removeFiles);
+  res.json({ ok: true });
+}));
 
 export default router;

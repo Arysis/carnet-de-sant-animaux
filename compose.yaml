@@ -1,0 +1,11 @@
+services:
+  carnet:
+    build: .
+    restart: unless-stopped
+    environment:
+      TRUST_PROXY: "1"
+      CONTACT: ${CONTACT:-mailto:contact@example.com}
+    ports: ["127.0.0.1:4000:4000"]
+    volumes: ["carnet:/donnees"]
+volumes:
+  carnet:

@@ -1,0 +1,168 @@
+name: Déploiement
+
+# À chaque envoi sur refonte ou main : tests, image publiée sur GHCR, puis mise en ligne sur le VPS par SSH.
+# Voir « Mettre en ligne » dans le README. Retirer « refonte » une fois la refonte fusionnée.
+on:
+  push:
+    branches: [main, refonte]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    name: Construire l'image
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      # GHCR refuse les majuscules.
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: carnet:essai
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Essayer l'image avant de la publier
+        run: |
+          docker run -d --name essai -p 4000:4000 carnet:essai
+          for _ in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4000/api/health; then
+              docker exec essai node src/scripts/sauvegarder.js
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs essai
+          exit 1
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.name.outputs.image }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+
+  vps:
+    name: Mettre en ligne sur le VPS
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    env:
+      # Secrets obligatoires : VPS_SSH_KEY (clé privée autorisée sur le VPS) et VPS_HOST (son adresse IP).
+      # Secret facultatif : VPS_KNOWN_HOSTS (sortie de ssh-keyscan). Variables facultatives : VPS_USER, VPS_PORT, VPS_DOMAIN, ACME_EMAIL.
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      VPS_USER: ${{ vars.VPS_USER || 'root' }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+      DOMAIN: ${{ vars.VPS_DOMAIN || 'animaux.estebandimascio.fr' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier la configuration
+        id: check
+        run: |
+          if [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_HOST" ]; then
+            echo "::warning::Secrets VPS_SSH_KEY et VPS_HOST à ajouter : mise en ligne ignorée."
+            echo "Image prête. Ajoute les secrets \`VPS_SSH_KEY\` et \`VPS_HOST\` pour la mettre en ligne." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif ! [[ "$DOMAIN" =~ ^[a-z0-9.-]+$ ]]; then
+            echo "::error::Domaine invalide : $DOMAIN"; exit 1
+          fi
+
+      - name: Préparer SSH
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          install -m 700 -d ~/.ssh
+          # Accepte la clé telle quelle, ou sur une seule ligne (base64 -w0). Répare les retours à la ligne perdus en copiant.
+          raw="$(printf '%s' "$VPS_SSH_KEY" | tr -d '\r')"
+          case "$raw" in
+            *"PRIVATE KEY"* | ssh-*) ;;
+            *) raw="$(printf '%s' "$raw" | tr -d '[:space:]' | base64 -d 2>/dev/null | tr -d '\0' || true)" ;;
+          esac
+          body="$(printf '%s' "$raw" | tr '\n' ' ' | sed -n 's/.*BEGIN OPENSSH PRIVATE KEY-----\(.*\)-----END OPENSSH PRIVATE KEY.*/\1/p' | tr -d '[:space:]')"
+          if [ -n "$body" ]; then
+            { echo "-----BEGIN OPENSSH PRIVATE KEY-----"; printf '%s\n' "$body" | fold -w 70; echo "-----END OPENSSH PRIVATE KEY-----"; } > ~/.ssh/deploy_key
+          else
+            printf '%s\n' "$raw" > ~/.ssh/deploy_key
+          fi
+          chmod 600 ~/.ssh/deploy_key
+          if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /dev/null 2>&1; then
+            case "$raw" in
+              ssh-*) why="c'est la clé publique, il faut la privée (le fichier sans .pub)" ;;
+              *"BEGIN"*"PRIVATE KEY"*"END"*"PRIVATE KEY"*) why="le début et la fin sont là, mais le milieu est abîmé, ou elle a une phrase de passe (${#body} caractères utiles)" ;;
+              *"BEGIN"*"PRIVATE KEY"*) why="la fin manque (ligne END)" ;;
+              *"END"*"PRIVATE KEY"*) why="le début manque (ligne BEGIN)" ;;
+              *) why="ni ligne BEGIN ni ligne END (${#VPS_SSH_KEY} caractères reçus)" ;;
+            esac
+            echo "::error::VPS_SSH_KEY illisible : $why."; exit 1
+          fi
+          if [ -n "$VPS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$VPS_PORT" "$VPS_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          printf 'Host vps\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  BatchMode yes\n  ConnectTimeout 15\n  ServerAliveInterval 30\n' \
+            "$VPS_HOST" "$VPS_USER" "$VPS_PORT" > ~/.ssh/config
+          if ! ssh vps true; then
+            # La partie publique n'a rien de secret : c'est elle qu'il faut ajouter sur le VPS.
+            echo "Clé publique attendue : $(ssh-keygen -y -P '' -f ~/.ssh/deploy_key) github-carnet"
+            echo "::error::Connexion SSH refusée : ajoute la clé publique affichée juste au-dessus dans le fichier ~/.ssh/authorized_keys de $VPS_USER sur le VPS."
+            exit 1
+          fi
+
+      - name: Déployer
+        if: steps.check.outputs.skip != 'true'
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}:${{ github.sha }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACME_EMAIL: ${{ vars.ACME_EMAIL }}
+          NOUVEAU_CARNET: ${{ vars.NOUVEAU_CARNET }}
+        run: |
+          set -o pipefail
+          umask 077
+          for v in IMAGE DOMAIN ACME_EMAIL NOUVEAU_CARNET REGISTRY_USER REGISTRY_TOKEN; do printf '%s=%q\n' "$v" "${!v}"; done > deploy/deploy.env
+          dir="/tmp/carnet-deploy-$GITHUB_RUN_ID"
+          tar -C deploy -cz . | ssh vps "umask 077 && mkdir -p $dir && tar -xz -C $dir"
+          rm -f deploy/deploy.env
+          ssh vps "bash $dir/remote-deploy.sh; s=\$?; rm -rf $dir; exit \$s"
+
+      - name: Vérifier le site en HTTPS
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          for _ in $(seq 1 10); do
+            if curl -fsS --max-time 10 "https://$DOMAIN/api/health"; then
+              echo "En ligne : https://$DOMAIN" >> "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::L'app tourne sur le VPS, mais https://$DOMAIN ne répond pas encore : vérifie l'enregistrement DNS, puis relance ce workflow."
+          exit 1

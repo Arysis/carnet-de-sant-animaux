@@ -1,104 +1,63 @@
-# Animaux - Pet Health Record (Carnet de santé)
+# Mes animaux, carnet de santé
 
-A full-stack application to manage your pets' health records.
+Le carnet de santé gratuit de tous ses animaux, tenu par leur propriétaire : rappels de vaccins et de soins, courbe de poids,
+antécédents et galerie photo. Application web installable (PWA), sur PC et téléphone.
 
-- Backend: Node.js + Express + SQLite (file uploads with Multer)
-- Frontend: Vue 3 + Vite + Chart.js
+- `backend/` : Node 22+, Express, SQLite. Sert aussi l'interface compilée.
+- `frontend/` : Vue 3, Vite.
 
-## Project Structure
+## Lancer
 
-```
-animaux/
-├─ backend/
-│  ├─ package.json
-│  ├─ src/
-│  │  ├─ server.js
-│  │  ├─ db.js
-│  │  ├─ schema.sql
-│  │  ├─ routes/
-│  │  │  ├─ animals.js
-│  │  │  ├─ weights.js
-│  │  │  ├─ vaccinations.js
-│  │  │  └─ photos.js
-│  │  └─ middleware/
-│  │     └─ upload.js
-│  └─ uploads/ (auto-created at runtime)
-└─ frontend/
-   ├─ package.json
-   ├─ index.html
-   ├─ vite.config.js
-   └─ src/
-      ├─ main.js
-      ├─ App.vue
-      ├─ api.js
-      ├─ router/
-      │  └─ index.js
-      ├─ components/
-      │  ├─ AnimalCard.vue
-      │  ├─ AnimalList.vue
-      │  ├─ PhotoUploader.vue
-      │  ├─ WeightChart.vue
-      │  ├─ VaccinationForm.vue
-      │  ├─ WeightForm.vue
-      │  └─ MedicalHistory.vue
-      └─ pages/
-         ├─ AnimalDetail.vue
-         └─ AnimalForm.vue
+```sh
+cd frontend && npm ci && npm run build
+cd ../backend && npm ci && npm start      # http://localhost:4000
 ```
 
-## Prerequisites
+Pour développer : `npm run dev` dans `backend/` et dans `frontend/` (http://localhost:5173). Tests : `npm test` dans `backend/`.
 
-- Node.js 18+
+## Reprendre la base de la première version
 
-## Setup Instructions
+1. Copier l'ancien `backend/data/` et l'ancien `backend/uploads/` à la même place.
+2. Lancer l'app. La base est complétée sans rien supprimer, après une copie `data/avant-migration-….sqlite`.
+3. Créer son compte dans l'app, puis rattacher les anciens animaux :
 
-1) Backend setup
-
-- Open a terminal in the `backend/` folder and install dependencies:
-
-```
-npm install
+```sh
+cd backend && npm run adopter -- adresse@mail.fr
 ```
 
-- Start the backend (dev):
+La commande affiche le nombre d'animaux, de pesées, de vaccins et de photos repris, et retrouve la date de prise de vue des photos.
 
+## Mettre en ligne
+
+Chaque envoi sur `main` (et `refonte` pendant les essais) lance les tests, publie l'image, sauvegarde la base et met le VPS à jour.
+Si la nouvelle version ne répond pas, la précédente est remise. nginx ou Caddy déjà installés sont réutilisés, avec leur HTTPS.
+
+À régler une fois, dans GitHub (Settings > Secrets and variables > Actions) :
+
+| Nom | Type | Rôle |
+| --- | --- | --- |
+| `VPS_SSH_KEY` | secret | clé privée SSH, sans phrase de passe, autorisée sur le VPS (telle quelle, ou sur une ligne avec `base64 -w0`) |
+| `VPS_HOST` | secret | adresse IP du VPS |
+| `VPS_KNOWN_HOSTS` | secret, conseillé | sortie de `ssh-keyscan IP_DU_VPS` |
+| `VPS_DOMAIN` | variable | par défaut `animaux.estebandimascio.fr`, avec un enregistrement DNS A vers le VPS |
+| `NOUVEAU_CARNET` | variable | `1` pour une première mise en ligne sans anciennes données |
+| `VPS_USER`, `VPS_PORT`, `ACME_EMAIL` | variables | facultatives (`root`, `22`) |
+
+**Données de la première version** : avant la première mise en ligne, déposer `/root/backend.zip` (avec `data/` et `uploads/` à sa racine) sur le VPS.
+Créer ensuite son compte sur le site, puis :
+
+```sh
+cd /opt/carnet-animaux && docker compose exec carnet node src/scripts/adopter.js adresse@mail.fr
 ```
-npm run dev
-```
 
-The backend will run at http://localhost:4000 and create `backend/data/animaux.sqlite` and the `backend/uploads/` folder if missing.
+Les 10 dernières copies de la base sont dans `data/sauvegardes`, sur le même serveur : les photos et une copie ailleurs restent à sauvegarder à part.
+Sans GitHub : `docker compose up -d --build` à la racine, derrière un proxy HTTPS vers `127.0.0.1:4000`.
 
-2) Frontend setup
+Mot de passe oublié : `npm run mot-de-passe -- adresse@mail.fr` (dans Docker : `cd /opt/carnet-animaux && docker compose exec carnet node src/scripts/mot-de-passe.js adresse@mail.fr`).
 
-- Open another terminal in the `frontend/` folder and install dependencies:
+## À savoir
 
-```
-npm install
-```
-
-- Start the frontend dev server:
-
-```
-npm run dev
-```
-
-The frontend runs at http://localhost:5173 (or similar). It proxies API requests to the backend.
-
-## Environment
-
-- Default ports: Backend 4000, Frontend 5173
-- You can change backend port with `PORT` env var.
-
-## Notes
-
-- File uploads are stored under `backend/uploads/` and served at `/uploads/<filename>` by the backend.
-- Profile photos are managed via the Photos API; one photo can be marked as profile and will display in the animal list.
-
-## API Overview (brief)
-
-- Animals: `/api/animals` (GET, POST), `/api/animals/:id` (GET, PUT, DELETE)
-- Weights: `/api/animals/:id/weights` (GET, POST), `/api/weights/:weightId` (PUT, DELETE)
-- Vaccinations: `/api/animals/:id/vaccinations` (GET, POST), `/api/vaccinations/:vaccinationId` (PUT, DELETE)
-- Photos: `/api/animals/:id/photos` (GET, POST multipart form-data), `/api/photos/:photoId/profile` (POST), `/api/photos/:photoId` (DELETE)
-
-See code for exact request/response shapes.
+- Un compte appartient à un foyer. Un code d'invitation permet de partager les mêmes carnets.
+- Les photos ne sont lisibles que par le foyer. Les versions affichées n'ont plus leurs coordonnées GPS.
+- Rappels : un mois avant, une semaine avant, le jour même, puis tous les 3 jours, entre 9 h et 21 h.
+- La zone de croissance du corgi (`frontend/src/lib/growth.js`) n'a pas de source vérifiée.

@@ -1,0 +1,22 @@
+name: carnet-animaux
+services:
+  carnet:
+    image: ${IMAGE}
+    restart: unless-stopped
+    environment:
+      TRUST_PROXY: "1"
+      CONTACT: https://${DOMAIN}
+    ports: ["127.0.0.1:${WEB_PORT}:4000"]
+    volumes: ["donnees:/donnees"]
+
+  # Seulement si rien n'écoute sur 80 et 443.
+  caddy:
+    image: caddy:2
+    profiles: [caddy]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN} --to carnet:4000
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+volumes:
+  donnees:
+  caddy:

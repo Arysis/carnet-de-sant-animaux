@@ -1,7 +1,0 @@
-/* Scoped styles for AnimalCard.vue */
-
-.card.clickable { cursor: pointer; }
-.row { display:flex; gap:12px; align-items:center; }
-.title { margin: 0 0 6px; }
-.sub-muted { color:#6b7280; }
-.avatar { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid #eee; }

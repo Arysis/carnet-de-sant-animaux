@@ -1,0 +1,10 @@
+{
+  "name": "Mes animaux, carnet de santé", "short_name": "Mes animaux", "lang": "fr", "id": "/", "start_url": "/", "scope": "/",
+  "display": "standalone", "background_color": "#F3F8F3", "theme_color": "#F3F8F3",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Ajouter au carnet", "url": "/ajouter" }]
+}
