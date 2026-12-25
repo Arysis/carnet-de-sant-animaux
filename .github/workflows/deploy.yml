@@ -101,14 +101,28 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         run: |
           install -m 700 -d ~/.ssh
-          # Accepte la clé telle quelle, ou sur une seule ligne (base64 -w0), plus simple à copier.
-          case "$VPS_SSH_KEY" in
-            *"PRIVATE KEY"*) printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key ;;
-            *) printf '%s' "$VPS_SSH_KEY" | tr -d '[:space:]' | base64 -d > ~/.ssh/deploy_key 2>/dev/null || true ;;
+          # Accepte la clé telle quelle, ou sur une seule ligne (base64 -w0). Répare les retours à la ligne perdus en copiant.
+          raw="$(printf '%s' "$VPS_SSH_KEY" | tr -d '\r')"
+          case "$raw" in
+            *"PRIVATE KEY"* | ssh-*) ;;
+            *) raw="$(printf '%s' "$raw" | tr -d '[:space:]' | base64 -d 2>/dev/null | tr -d '\0' || true)" ;;
           esac
+          body="$(printf '%s' "$raw" | tr '\n' ' ' | sed -n 's/.*BEGIN OPENSSH PRIVATE KEY-----\(.*\)-----END OPENSSH PRIVATE KEY.*/\1/p' | tr -d '[:space:]')"
+          if [ -n "$body" ]; then
+            { echo "-----BEGIN OPENSSH PRIVATE KEY-----"; printf '%s\n' "$body" | fold -w 70; echo "-----END OPENSSH PRIVATE KEY-----"; } > ~/.ssh/deploy_key
+          else
+            printf '%s\n' "$raw" > ~/.ssh/deploy_key
+          fi
           chmod 600 ~/.ssh/deploy_key
           if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /dev/null 2>&1; then
-            echo "::error::VPS_SSH_KEY n'est pas une clé privée lisible sans phrase de passe."; exit 1
+            case "$raw" in
+              ssh-*) why="c'est la clé publique, il faut la privée (le fichier sans .pub)" ;;
+              *"BEGIN"*"PRIVATE KEY"*"END"*"PRIVATE KEY"*) why="le début et la fin sont là, mais le milieu est abîmé, ou elle a une phrase de passe (${#body} caractères utiles)" ;;
+              *"BEGIN"*"PRIVATE KEY"*) why="la fin manque (ligne END)" ;;
+              *"END"*"PRIVATE KEY"*) why="le début manque (ligne BEGIN)" ;;
+              *) why="ni ligne BEGIN ni ligne END (${#VPS_SSH_KEY} caractères reçus)" ;;
+            esac
+            echo "::error::VPS_SSH_KEY illisible : $why."; exit 1
           fi
           if [ -n "$VPS_KNOWN_HOSTS" ]; then
             printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
