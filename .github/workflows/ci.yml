@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests et compilation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: "*/package-lock.json"
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: npm ci && npm test
+        working-directory: backend
+      - run: bash -n deploy/remote-deploy.sh && shellcheck deploy/remote-deploy.sh

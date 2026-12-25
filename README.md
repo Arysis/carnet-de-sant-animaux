@@ -29,20 +29,30 @@ La commande affiche le nombre d'animaux, de pesées, de vaccins et de photos rep
 
 ## Mettre en ligne
 
-`docker compose up -d --build`, derrière un proxy **HTTPS** (Caddy, nginx) vers `127.0.0.1:4000`.
-Sans HTTPS, ni la connexion, ni l'installation, ni les notifications ne fonctionnent.
-Pour y mettre les données de la première version, **avant** le premier démarrage, avec un dossier `/root/ancien` qui contient `data/` et `uploads/` :
+Chaque envoi sur `main` (et `refonte` pendant les essais) lance les tests, publie l'image, sauvegarde la base et met le VPS à jour.
+Si la nouvelle version ne répond pas, la précédente est remise. nginx ou Caddy déjà installés sont réutilisés, avec leur HTTPS.
+
+À régler une fois, dans GitHub (Settings > Secrets and variables > Actions) :
+
+| Nom | Type | Rôle |
+| --- | --- | --- |
+| `VPS_SSH_KEY` | secret | clé privée SSH, sans phrase de passe, autorisée sur le VPS |
+| `VPS_HOST` | secret | adresse IP du VPS |
+| `VPS_KNOWN_HOSTS` | secret, conseillé | sortie de `ssh-keyscan IP_DU_VPS` |
+| `VPS_DOMAIN` | variable | par défaut `animaux.estebandimascio.fr`, avec un enregistrement DNS A vers le VPS |
+| `VPS_USER`, `VPS_PORT`, `ACME_EMAIL` | variables | facultatives (`root`, `22`) |
+
+**Données de la première version** : avant la première mise en ligne, déposer `/root/backend.zip` (avec `data/` et `uploads/` à sa racine) sur le VPS.
+Créer ensuite son compte sur le site, puis :
 
 ```sh
-docker compose build
-docker compose run --rm -u root -v /root/ancien:/ancien:ro carnet sh -c "cp -r /ancien/data /ancien/uploads /donnees/ && chown -R node:node /donnees"
-docker compose up -d
-docker compose exec carnet node src/scripts/adopter.js adresse@mail.fr   # après avoir créé son compte
+cd /opt/carnet-animaux && docker compose exec carnet node src/scripts/adopter.js adresse@mail.fr
 ```
 
-Les variables sont décrites dans `backend/.env.example`. À sauvegarder : `data/` et `uploads/` (volume `carnet`).
+Les 10 dernières copies de la base sont dans `data/sauvegardes`, sur le même serveur : les photos et une copie ailleurs restent à sauvegarder à part.
+Sans GitHub : `docker compose up -d --build` à la racine, derrière un proxy HTTPS vers `127.0.0.1:4000`.
 
-Mot de passe oublié : `npm run mot-de-passe -- adresse@mail.fr` (dans Docker : `docker compose exec carnet node src/scripts/mot-de-passe.js adresse@mail.fr`).
+Mot de passe oublié : `npm run mot-de-passe -- adresse@mail.fr` (dans Docker : `cd /opt/carnet-animaux && docker compose exec carnet node src/scripts/mot-de-passe.js adresse@mail.fr`).
 
 ## À savoir
 
