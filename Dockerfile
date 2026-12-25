@@ -8,7 +8,7 @@ RUN npm run build
 FROM node:22-slim
 ENV NODE_ENV=production DATA_DIR=/donnees/data UPLOADS_DIR=/donnees/uploads
 WORKDIR /app/backend
-COPY backend/package*.json ./
+COPY backend/package*.json backend/.npmrc ./
 RUN npm ci --omit=dev
 COPY backend/src ./src
 COPY --from=front /app/frontend/dist /app/frontend/dist

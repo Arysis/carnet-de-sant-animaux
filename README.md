@@ -3,7 +3,7 @@
 Le carnet de santé gratuit de tous ses animaux, tenu par leur propriétaire : rappels de vaccins et de soins, courbe de poids,
 antécédents et galerie photo. Application web installable (PWA), sur PC et téléphone.
 
-- `backend/` : Node 20+, Express, SQLite. Sert aussi l'interface compilée.
+- `backend/` : Node 22+, Express, SQLite. Sert aussi l'interface compilée.
 - `frontend/` : Vue 3, Vite.
 
 ## Lancer
@@ -31,6 +31,15 @@ La commande affiche le nombre d'animaux, de pesées, de vaccins et de photos rep
 
 `docker compose up -d --build`, derrière un proxy **HTTPS** (Caddy, nginx) vers `127.0.0.1:4000`.
 Sans HTTPS, ni la connexion, ni l'installation, ni les notifications ne fonctionnent.
+Pour y mettre les données de la première version, **avant** le premier démarrage, avec un dossier `/root/ancien` qui contient `data/` et `uploads/` :
+
+```sh
+docker compose build
+docker compose run --rm -u root -v /root/ancien:/ancien:ro carnet sh -c "cp -r /ancien/data /ancien/uploads /donnees/ && chown -R node:node /donnees"
+docker compose up -d
+docker compose exec carnet node src/scripts/adopter.js adresse@mail.fr   # après avoir créé son compte
+```
+
 Les variables sont décrites dans `backend/.env.example`. À sauvegarder : `data/` et `uploads/` (volume `carnet`).
 
 Mot de passe oublié : `npm run mot-de-passe -- adresse@mail.fr` (dans Docker : `docker compose exec carnet node src/scripts/mot-de-passe.js adresse@mail.fr`).
