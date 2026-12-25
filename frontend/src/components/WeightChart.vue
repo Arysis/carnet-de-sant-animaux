@@ -1,13 +1,16 @@
 <template>
-  <div ref="box">
-    <svg v-if="data" role="img" :aria-label="data.alt" :width="w" :height="h" :viewBox="`0 0 ${w} ${h}`" style="display: block">
+  <div ref="box" class="box">
+    <svg v-if="data" role="img" :aria-label="data.alt" :width="w" :height="h" :viewBox="`0 0 ${w} ${h}`" style="display: block; touch-action: pan-y"
+      @pointermove="pick" @pointerdown="pick" @pointerleave="(e) => e.pointerType === 'mouse' && (active = null)">
       <g v-for="t in data.yt" :key="t.v"><line :x1="L" :x2="w - 6" :y1="t.y" :y2="t.y" stroke="#E6EEE6" /><text :x="L - 8" :y="t.y + 4" text-anchor="end">{{ t.l }}</text></g>
       <text v-for="t in data.xt" :key="t.x" :x="t.x" :y="h - 5" :text-anchor="t.a">{{ t.l }}</text>
       <path v-if="data.band" :d="data.band" fill="#CBE6CD" /><text v-if="data.band" class="note" :x="L + 6" y="18">Zone habituelle</text>
       <template v-if="data.goal"><path :d="`M${L} ${data.goal}H${w - 6}`" stroke="#1F5A23" stroke-width="2" stroke-dasharray="6 5" /><text class="note" :x="L + 6" :y="data.goal + 18">Objectif</text></template>
       <path :d="data.line" fill="none" stroke="#2E7D32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-      <template v-if="data.dots.length < 40"><circle v-for="(d, i) in data.dots" :key="i" :cx="d.x" :cy="d.y" r="4.5" fill="#fff" stroke="#2E7D32" stroke-width="2.5"><title>{{ d.t }}</title></circle></template>
+      <template v-if="data.dots.length < 40"><circle v-for="(d, i) in data.dots" :key="i" :cx="d.x" :cy="d.y" r="4.5" fill="#fff" stroke="#2E7D32" stroke-width="2.5" /></template>
+      <template v-if="dot"><path :d="`M${dot.x} 8V${h - 30}`" stroke="#1F5A23" stroke-dasharray="3 4" /><circle :cx="dot.x" :cy="dot.y" r="6.5" fill="#2E7D32" stroke="#fff" stroke-width="2.5" /></template>
     </svg>
+    <div v-if="dot" class="tip" :style="tip"><strong>{{ dot.kg }}</strong><span>{{ dot.day }}</span></div>
   </div>
 </template>
 <script setup>
@@ -50,10 +53,25 @@ const data = computed(() => {
   xt.forEach((t, i) => { t.a = i === xt.length - 1 && xt.length > 1 ? 'end' : i ? 'middle' : 'start'; if (t.a === 'end') t.x = Math.min(t.x + 10, w.value - 4); });
   return {
     yt: ticks(lo, hi).map((v) => ({ v, y: Y(v), l: String(+v.toFixed(2)).replace('.', ',') })), xt, goal: goal && Y(goal),
-    line: path(src.map((s) => [s.m, s.v])), dots: src.map((s) => ({ x: X(s.m), y: Y(s.v), t: `${shortDate(s.date)} : ${weight(s.weight_kg, p.unit)}` })),
+    line: path(src.map((s) => [s.m, s.v])), dots: src.map((s) => ({ x: X(s.m), y: Y(s.v), kg: weight(s.weight_kg, p.unit), day: shortDate(s.date) })),
     band: ref_ ? path(ref_.high.map(([m, v]) => [m, v * k])) + path([...ref_.low].reverse().map(([m, v]) => [m, v * k])).replace('M', 'L') + 'Z' : '',
     alt: `Poids de ${weight(src[0].weight_kg, p.unit)} le ${shortDate(src[0].date)} à ${weight(src.at(-1).weight_kg, p.unit)} le ${shortDate(src.at(-1).date)}`
   };
 });
+
+// Le point le plus proche du curseur ou du doigt, sans avoir à viser juste.
+const active = ref(null);
+const dot = computed(() => (active.value == null ? null : data.value?.dots[active.value] ?? null));
+function pick(e) {
+  const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+  const all = data.value.dots;
+  active.value = all.reduce((best, d, i) => (Math.abs(d.x - x) < Math.abs(all[best].x - x) ? i : best), 0);
+}
+// L'étiquette reste dans le cadre, et passe sous le point quand il est tout en haut.
+const tip = computed(() => {
+  const { x, y } = dot.value, below = y < 72;
+  return { left: `${Math.min(Math.max(x, 58), w.value - 58)}px`, top: `${below ? y + 14 : y - 14}px`, transform: `translate(-50%, ${below ? '0' : '-100%'})` };
+});
 </script>
-<style scoped>text { font-size: 13px; fill: #536157; } .note { font-weight: 600; fill: #1f5a23; }</style>
+<style scoped>.box { position: relative; } .tip { position: absolute; pointer-events: none; background: #1c2b1f; color: #fff; border-radius: 2px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; white-space: nowrap; font-size: 14px; line-height: 1.3; } .tip strong { font-size: 16px; }
+text { font-size: 13px; fill: #536157; } .note { font-weight: 600; fill: #1f5a23; }</style>
