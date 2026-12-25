@@ -122,10 +122,11 @@ jobs:
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACME_EMAIL: ${{ vars.ACME_EMAIL }}
+          NOUVEAU_CARNET: ${{ vars.NOUVEAU_CARNET }}
         run: |
           set -o pipefail
           umask 077
-          for v in IMAGE DOMAIN ACME_EMAIL REGISTRY_USER REGISTRY_TOKEN; do printf '%s=%q\n' "$v" "${!v}"; done > deploy/deploy.env
+          for v in IMAGE DOMAIN ACME_EMAIL NOUVEAU_CARNET REGISTRY_USER REGISTRY_TOKEN; do printf '%s=%q\n' "$v" "${!v}"; done > deploy/deploy.env
           dir="/tmp/carnet-deploy-$GITHUB_RUN_ID"
           tar -C deploy -cz . | ssh vps "umask 077 && mkdir -p $dir && tar -xz -C $dir"
           rm -f deploy/deploy.env

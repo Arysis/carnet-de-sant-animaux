@@ -40,6 +40,7 @@ Si la nouvelle version ne répond pas, la précédente est remise. nginx ou Cadd
 | `VPS_HOST` | secret | adresse IP du VPS |
 | `VPS_KNOWN_HOSTS` | secret, conseillé | sortie de `ssh-keyscan IP_DU_VPS` |
 | `VPS_DOMAIN` | variable | par défaut `animaux.estebandimascio.fr`, avec un enregistrement DNS A vers le VPS |
+| `NOUVEAU_CARNET` | variable | `1` pour une première mise en ligne sans anciennes données |
 | `VPS_USER`, `VPS_PORT`, `ACME_EMAIL` | variables | facultatives (`root`, `22`) |
 
 **Données de la première version** : avant la première mise en ligne, déposer `/root/backend.zip` (avec `data/` et `uploads/` à sa racine) sur le VPS.

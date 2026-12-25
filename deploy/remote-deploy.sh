@@ -52,18 +52,26 @@ printf '%s' "$REGISTRY_TOKEN" | $SUDO docker login ghcr.io -u "$REGISTRY_USER" -
 compose pull --quiet || { $SUDO docker logout ghcr.io >/dev/null; [ -n "$previous" ] && write_env "$previous"; fail "Image introuvable : $IMAGE"; }
 $SUDO docker logout ghcr.io >/dev/null
 
-# Première mise en ligne : reprend /root/backend.zip (data/ et uploads/ de l'ancienne app), s'il est là.
-ZIP=/root/backend.zip
-if compose run --rm -T --no-deps carnet test -f /donnees/data/animaux.sqlite; then
-  $SUDO test -f "$ZIP" && echo "::notice::Une base existe déjà : $ZIP n'est pas repris."
-elif $SUDO test -f "$ZIP"; then
+# Première mise en ligne : reprend backend.zip (data/ et uploads/ de l'ancienne app).
+abort() { if [ -n "$previous" ]; then write_env "$previous"; fi; fail "$*"; }
+state="$(compose run --rm -T --no-deps carnet sh -c 'if [ -e /donnees/data/animaux.sqlite ]; then echo base; else echo vide; fi' | tr -d '\r' | tail -n 1)"
+echo "Données sur le serveur : $state"
+if [ "$state" = vide ] && [ "${NOUVEAU_CARNET:-}" != 1 ]; then
+  ZIP="$($SUDO find /root /home /tmp -maxdepth 3 -type f -iname '*backend*.zip' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2-)"
+  [ -n "$ZIP" ] || abort "backend.zip introuvable dans /root, /home ou /tmp. Dépose-le, puis relance. Pour partir d'un carnet vide : variable NOUVEAU_CARNET=1."
+  echo "Reprise de $ZIP"
   command -v unzip >/dev/null 2>&1 || { $SUDO apt-get update -y && $SUDO apt-get install -y unzip; }
   old="$($SUDO mktemp -d)"
-  $SUDO unzip -q "$ZIP" 'data/*' 'uploads/*' -d "$old" || { $SUDO rm -rf "$old"; fail "$ZIP doit contenir data/ et uploads/ à sa racine."; }
-  compose run --rm -T --no-deps -u root -v "$old:/ancien:ro" carnet \
+  $SUDO unzip -q "$ZIP" -x '*node_modules/*' -d "$old" || true # avertissement sans gravité s'il n'y a pas de node_modules
+  base="$($SUDO find "$old" -type f -path '*/data/animaux.sqlite' | head -n 1)"
+  root="${base%/data/animaux.sqlite}"
+  if [ -z "$base" ] || ! $SUDO test -d "$root/uploads"; then $SUDO rm -rf "$old"; abort "$ZIP ne contient pas data/animaux.sqlite et uploads/."; fi
+  compose run --rm -T --no-deps -u root -v "$root:/ancien:ro" carnet \
     sh -c 'test ! -e /donnees/data/animaux.sqlite && cp -r /ancien/uploads /donnees/ && cp -r /ancien/data /donnees/ && chown -R node:node /donnees'
   $SUDO rm -rf "$old"
-  echo "::notice::Données de $ZIP reprises. Il reste à les rattacher à ton compte (voir le README), puis à supprimer ce fichier."
+  echo "::notice::Données reprises. Il reste à les rattacher à ton compte (voir le README), puis à supprimer $ZIP."
+elif [ "$state" != vide ] && [ "$state" != base ]; then
+  abort "Impossible de lire les données du serveur."
 fi
 
 # ------------------------------------------------------------ Démarrage, retour arrière si ça ne répond pas
