@@ -25,7 +25,9 @@ const profile = `(SELECT id FROM photos p WHERE p.animal_id = a.id AND p.is_prof
 
 router.get('/animals', (req, res) => {
   res.json(db.prepare(`SELECT a.id, a.name, a.species, a.breed, a.birth_date, a.death_date, a.default_weight_unit, a.weight_goal_kg,
-    COALESCE(${lastWeight}, a.weight_kg) AS last_weight, ${profile} AS photo_id
+    COALESCE(${lastWeight}, a.weight_kg) AS last_weight,
+    (a.death_date IS NULL AND EXISTS (SELECT 1 FROM vaccinations v WHERE v.animal_id = a.id)
+      AND NOT EXISTS (SELECT 1 FROM vaccinations v WHERE v.animal_id = a.id AND v.valid_until IS NOT NULL)) AS undated_vaccines, ${profile} AS photo_id
     FROM animals a WHERE a.household_id = ? ORDER BY a.created_at, a.id`).all(req.user.household_id));
 });
 

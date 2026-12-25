@@ -18,7 +18,7 @@ const items = computed(() => {
   const dead = p.animal.death_date;
   const status = (due, label) => { if (!due || dead) return { a: '', b: '' }; const n = days(due); return n < 0 ? { late: true, a: 'En retard', b: late(n) } : { a: label, b: shortDate(due) }; };
   return [
-    ...split.value.cur.map((v) => ({ key: `v${v.id}`, to: `/animaux/${p.animal.id}/vaccins/${v.id}`, name: v.vaccine_name, sub: `Fait le ${shortDate(v.date)}`, ...status(v.valid_until, 'Valable jusqu’au') })),
+    ...split.value.cur.map((v) => ({ key: `v${v.id}`, to: `/animaux/${p.animal.id}/vaccins/${v.id}`, name: v.vaccine_name, sub: `Fait le ${shortDate(v.date)}`, ...(v.valid_until || dead ? status(v.valid_until, 'Valable jusqu’au') : { a: 'Ajouter', b: 'la validité' }) })),
     ...p.animal.cares.map((c) => ({ key: `c${c.id}`, to: `/animaux/${p.animal.id}/soins/${c.id}`, name: c.name, sub: every(c) || (c.last_done ? `Fait le ${shortDate(c.last_done)}` : 'Une seule fois'), ...status(c.next_due, 'Prochain') }))
   ];
 });

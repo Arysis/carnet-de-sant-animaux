@@ -67,6 +67,7 @@ test('adopter rattache les anciens animaux et date les photos', async () => {
   const x = (await a('GET', '/api/animals/1')).body;
   assert.deepEqual([x.birth_date, x.weights[0].date, x.photos[0].date], ['2022-03-14', '2025-02-01', '2023-08-12']);
   assert.equal((await a('GET', '/api/photos/1/petit')).type, 'image/webp');
+  assert.deepEqual((await a('GET', '/api/animals')).body.map((y) => y.undated_vaccines), [1, 0]);
 });
 
 test('un autre foyer ne voit ni ne modifie rien', async () => {

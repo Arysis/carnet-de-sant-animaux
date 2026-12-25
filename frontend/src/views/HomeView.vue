@@ -6,7 +6,7 @@
     <template v-if="animals">
       <section v-if="!animals.length" class="card stack start"><h2>Commence par ton premier animal</h2><p>Une photo, son nom, son espèce : son carnet est prêt.</p><RouterLink to="/animaux/nouveau" class="btn main">Ajouter un animal</RouterLink></section>
       <div v-else class="cols home">
-        <section><div class="stack"><h2>Prochains rappels</h2><ReminderList :reminders="reminders" :animals="animals" @changed="load" /></div></section>
+        <section><div class="stack"><h2>Prochains rappels</h2><RouterLink v-for="a in undated" :key="a.id" :to="`/animaux/${a.id}`" class="card alert todo"><strong>Vaccins de {{ a.name }} : dates à compléter</strong><br>Ajoute « valable jusqu’au » pour recevoir les rappels.</RouterLink><ReminderList :reminders="reminders" :animals="animals" @changed="load" /></div></section>
         <div>
           <section class="stack"><h2>Leurs carnets</h2>
             <div class="grid"><RouterLink v-for="(a, i) in alive" :key="a.id" :to="`/animaux/${a.id}`" class="pet-card" :class="{ first: i === 0 }"><PetPhoto :photo-id="a.photo_id ?? undefined" :name="a.name" :size="i ? 'petit' : 'grand'" class="ph" />
@@ -26,12 +26,13 @@ import ReminderList from '@/components/ReminderList.vue';
 import { get, session } from '@/lib/api.js';
 import { weekday, today, weight, year, shortAge } from '@/lib/format.js';
 const animals = ref(null), reminders = ref([]), error = ref('');
+const undated = computed(() => (animals.value || []).filter((a) => a.undated_vaccines));
 const alive = computed(() => (animals.value || []).filter((a) => !a.death_date)), gone = computed(() => (animals.value || []).filter((a) => a.death_date));
 async function load() { try { [animals.value, reminders.value] = await Promise.all([get('/animals'), get('/reminders')]); error.value = ''; } catch (e) { error.value = e.message; } }
 load();
 </script>
 <style scoped>
-.start { align-items: flex-start; } .tint-btn { width: 48px; padding: 0; background: var(--tint); color: var(--green-dark); font-weight: 700; }
+.todo { color: inherit; text-decoration: none; } .start { align-items: flex-start; } .tint-btn { width: 48px; padding: 0; background: var(--tint); color: var(--green-dark); font-weight: 700; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .pet-card { background: #fff; color: inherit; text-decoration: none; border-radius: 2px; } .pet-card:hover .name { color: var(--green); } .ph { width: 100%; aspect-ratio: 1; }
 .first { grid-column: 1 / -1; } .first .ph { aspect-ratio: 16 / 10; } .info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 10px 12px 14px; }
