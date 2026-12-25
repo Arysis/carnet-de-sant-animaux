@@ -36,7 +36,7 @@ Si la nouvelle version ne répond pas, la précédente est remise. nginx ou Cadd
 
 | Nom | Type | Rôle |
 | --- | --- | --- |
-| `VPS_SSH_KEY` | secret | clé privée SSH, sans phrase de passe, autorisée sur le VPS |
+| `VPS_SSH_KEY` | secret | clé privée SSH, sans phrase de passe, autorisée sur le VPS (telle quelle, ou sur une ligne avec `base64 -w0`) |
 | `VPS_HOST` | secret | adresse IP du VPS |
 | `VPS_KNOWN_HOSTS` | secret, conseillé | sortie de `ssh-keyscan IP_DU_VPS` |
 | `VPS_DOMAIN` | variable | par défaut `animaux.estebandimascio.fr`, avec un enregistrement DNS A vers le VPS |

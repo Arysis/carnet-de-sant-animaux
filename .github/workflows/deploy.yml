@@ -101,7 +101,11 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          # Accepte la clé telle quelle, ou sur une seule ligne (base64 -w0), plus simple à copier.
+          case "$VPS_SSH_KEY" in
+            *"PRIVATE KEY"*) printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key ;;
+            *) printf '%s' "$VPS_SSH_KEY" | tr -d '[:space:]' | base64 -d > ~/.ssh/deploy_key 2>/dev/null || true ;;
+          esac
           chmod 600 ~/.ssh/deploy_key
           if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /dev/null 2>&1; then
             echo "::error::VPS_SSH_KEY n'est pas une clé privée lisible sans phrase de passe."; exit 1
