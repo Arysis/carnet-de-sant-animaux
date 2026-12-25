@@ -1,48 +1,14 @@
 <template>
-  <div class="shell">
-    <!-- Top header bar -->
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="left">
-          <div class="logo" @click="$router.push('/')">Animaux</div>
-        </div>
-        <div class="right">
-          <router-link to="/animals/new" class="btn pill light">
-            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 5c.55 0 1 .45 1 1v5h5c.55 0 1 .45 1 1s-.45 1-1 1h-5v5c0 .55-.45 1-1 1s-1-.45-1-1v-5H6c-.55 0-1-.45-1-1s.45-1 1-1h5V6c0-.55.45-1 1-1z"/></svg>
-            ajouter un animal
-          </router-link>
-          <div class="avatar-mini" title="Profil"></div>
-        </div>
-      </div>
-    </header>
-
-    <!-- Main content container with global sidebar -->
-    <div class="page-layout">
-      <SidebarMenu class="global-sidebar" />
-      <main class="content">
-        <router-view />
-      </main>
-    </div>
-
-    <!-- Global footer -->
-    <footer class="site-footer">
-      <div class="site-footer-inner">
-        <div class="links">
-          <a href="#" @click.prevent>Entreprise</a>
-          <a href="#" @click.prevent>Support</a>
-          <a href="#" @click.prevent>Mentions légales</a>
-        </div>
-        <div class="icons">
-          <span title="Version">v1.0</span>
-        </div>
-      </div>
-    </footer>
-  </div>
-  
+  <main v-if="offline" class="page narrow"><h1>Pas de connexion</h1><p>Ton carnet est en ligne. Vérifie ton réseau, puis réessaie.</p><button class="btn main" @click="retry">Réessayer</button></main>
+  <RouterView v-else-if="session.user || route.meta.open" />
 </template>
-
 <script setup>
-import SidebarMenu from './components/SidebarMenu.vue';
+import { ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { session } from '@/lib/api.js';
+const router = useRouter(), route = useRoute(), offline = ref(false);
+router.onError(() => { offline.value = true; });
+const retry = () => location.reload();
+// Session expirée pendant l'utilisation : retour à la connexion.
+watch(() => session.user, (u, before) => { if (!u && before && !router.currentRoute.value.meta.open) router.replace({ path: '/connexion', query: { suite: router.currentRoute.value.fullPath } }); });
 </script>
-
-<style src="./assets/css/App.css"></style>

@@ -1,104 +1,43 @@
-# Animaux - Pet Health Record (Carnet de santé)
+# Mes animaux, carnet de santé
 
-A full-stack application to manage your pets' health records.
+Le carnet de santé gratuit de tous ses animaux, tenu par leur propriétaire : rappels de vaccins et de soins, courbe de poids,
+antécédents et galerie photo. Application web installable (PWA), sur PC et téléphone.
 
-- Backend: Node.js + Express + SQLite (file uploads with Multer)
-- Frontend: Vue 3 + Vite + Chart.js
+- `backend/` : Node 20+, Express, SQLite. Sert aussi l'interface compilée.
+- `frontend/` : Vue 3, Vite.
 
-## Project Structure
+## Lancer
 
-```
-animaux/
-├─ backend/
-│  ├─ package.json
-│  ├─ src/
-│  │  ├─ server.js
-│  │  ├─ db.js
-│  │  ├─ schema.sql
-│  │  ├─ routes/
-│  │  │  ├─ animals.js
-│  │  │  ├─ weights.js
-│  │  │  ├─ vaccinations.js
-│  │  │  └─ photos.js
-│  │  └─ middleware/
-│  │     └─ upload.js
-│  └─ uploads/ (auto-created at runtime)
-└─ frontend/
-   ├─ package.json
-   ├─ index.html
-   ├─ vite.config.js
-   └─ src/
-      ├─ main.js
-      ├─ App.vue
-      ├─ api.js
-      ├─ router/
-      │  └─ index.js
-      ├─ components/
-      │  ├─ AnimalCard.vue
-      │  ├─ AnimalList.vue
-      │  ├─ PhotoUploader.vue
-      │  ├─ WeightChart.vue
-      │  ├─ VaccinationForm.vue
-      │  ├─ WeightForm.vue
-      │  └─ MedicalHistory.vue
-      └─ pages/
-         ├─ AnimalDetail.vue
-         └─ AnimalForm.vue
+```sh
+cd frontend && npm ci && npm run build
+cd ../backend && npm ci && npm start      # http://localhost:4000
 ```
 
-## Prerequisites
+Pour développer : `npm run dev` dans `backend/` et dans `frontend/` (http://localhost:5173). Tests : `npm test` dans `backend/`.
 
-- Node.js 18+
+## Reprendre la base de la première version
 
-## Setup Instructions
+1. Copier l'ancien `backend/data/` et l'ancien `backend/uploads/` à la même place.
+2. Lancer l'app. La base est complétée sans rien supprimer, après une copie `data/avant-migration-….sqlite`.
+3. Créer son compte dans l'app, puis rattacher les anciens animaux :
 
-1) Backend setup
-
-- Open a terminal in the `backend/` folder and install dependencies:
-
-```
-npm install
+```sh
+cd backend && npm run adopter -- adresse@mail.fr
 ```
 
-- Start the backend (dev):
+La commande affiche le nombre d'animaux, de pesées, de vaccins et de photos repris, et retrouve la date de prise de vue des photos.
 
-```
-npm run dev
-```
+## Mettre en ligne
 
-The backend will run at http://localhost:4000 and create `backend/data/animaux.sqlite` and the `backend/uploads/` folder if missing.
+`docker compose up -d --build`, derrière un proxy **HTTPS** (Caddy, nginx) vers `127.0.0.1:4000`.
+Sans HTTPS, ni la connexion, ni l'installation, ni les notifications ne fonctionnent.
+Les variables sont décrites dans `backend/.env.example`. À sauvegarder : `data/` et `uploads/` (volume `carnet`).
 
-2) Frontend setup
+Mot de passe oublié : `npm run mot-de-passe -- adresse@mail.fr` (dans Docker : `docker compose exec carnet node src/scripts/mot-de-passe.js adresse@mail.fr`).
 
-- Open another terminal in the `frontend/` folder and install dependencies:
+## À savoir
 
-```
-npm install
-```
-
-- Start the frontend dev server:
-
-```
-npm run dev
-```
-
-The frontend runs at http://localhost:5173 (or similar). It proxies API requests to the backend.
-
-## Environment
-
-- Default ports: Backend 4000, Frontend 5173
-- You can change backend port with `PORT` env var.
-
-## Notes
-
-- File uploads are stored under `backend/uploads/` and served at `/uploads/<filename>` by the backend.
-- Profile photos are managed via the Photos API; one photo can be marked as profile and will display in the animal list.
-
-## API Overview (brief)
-
-- Animals: `/api/animals` (GET, POST), `/api/animals/:id` (GET, PUT, DELETE)
-- Weights: `/api/animals/:id/weights` (GET, POST), `/api/weights/:weightId` (PUT, DELETE)
-- Vaccinations: `/api/animals/:id/vaccinations` (GET, POST), `/api/vaccinations/:vaccinationId` (PUT, DELETE)
-- Photos: `/api/animals/:id/photos` (GET, POST multipart form-data), `/api/photos/:photoId/profile` (POST), `/api/photos/:photoId` (DELETE)
-
-See code for exact request/response shapes.
+- Un compte appartient à un foyer. Un code d'invitation permet de partager les mêmes carnets.
+- Les photos ne sont lisibles que par le foyer. Les versions affichées n'ont plus leurs coordonnées GPS.
+- Rappels : un mois avant, une semaine avant, le jour même, puis tous les 3 jours, entre 9 h et 21 h.
+- La zone de croissance du corgi (`frontend/src/lib/growth.js`) n'a pas de source vérifiée.
