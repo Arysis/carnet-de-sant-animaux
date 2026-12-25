@@ -3,6 +3,7 @@
 # Lit deploy.env (posé à côté, supprimé aussitôt) : IMAGE, DOMAIN, ACME_EMAIL, REGISTRY_USER, REGISTRY_TOKEN.
 # Peut être relancé sans risque. Ne touche jamais aux autres sites du serveur.
 set -euo pipefail
+trap 'echo "::error::Arrêt inattendu à la ligne $LINENO de remote-deploy.sh"' ERR
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck disable=SC1091
@@ -13,7 +14,7 @@ APP_DIR=/opt/carnet-animaux
 SUDO=""
 if [ "$(id -u)" -ne 0 ]; then SUDO="sudo -n"; fi
 fail() { echo "::error::$*"; exit 1; }
-value() { $SUDO sed -n "s/^$1=//p" "$APP_DIR/.env" 2>/dev/null | tail -n 1; }
+value() { $SUDO sed -n "s/^$1=//p" "$APP_DIR/.env" 2>/dev/null | tail -n 1 || true; }
 active() { systemctl is-active --quiet "$1" 2>/dev/null; }
 
 command -v docker >/dev/null 2>&1 || { curl -fsSL https://get.docker.com | $SUDO sh; }
@@ -54,16 +55,16 @@ $SUDO docker logout ghcr.io >/dev/null
 
 # Première mise en ligne : reprend backend.zip (data/ et uploads/ de l'ancienne app).
 abort() { if [ -n "$previous" ]; then write_env "$previous"; fi; fail "$*"; }
-state="$(compose run --rm -T --no-deps carnet sh -c 'if [ -e /donnees/data/animaux.sqlite ]; then echo base; else echo vide; fi' | tr -d '\r' | tail -n 1)"
+state="$(compose run --rm -T --no-deps carnet sh -c 'if [ -e /donnees/data/animaux.sqlite ]; then echo base; else echo vide; fi' | tr -d '\r' | tail -n 1 || true)"
 echo "Données sur le serveur : $state"
 if [ "$state" = vide ] && [ "${NOUVEAU_CARNET:-}" != 1 ]; then
-  ZIP="$($SUDO find /root /home /tmp -maxdepth 3 -type f -iname '*backend*.zip' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2-)"
+  ZIP="$($SUDO find /root /home /tmp -maxdepth 3 -type f -iname '*backend*.zip' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
   [ -n "$ZIP" ] || abort "backend.zip introuvable dans /root, /home ou /tmp. Dépose-le, puis relance. Pour partir d'un carnet vide : variable NOUVEAU_CARNET=1."
   echo "Reprise de $ZIP"
   command -v unzip >/dev/null 2>&1 || { $SUDO apt-get update -y && $SUDO apt-get install -y unzip; }
   old="$($SUDO mktemp -d)"
   $SUDO unzip -q "$ZIP" -x '*node_modules/*' -d "$old" || true # avertissement sans gravité s'il n'y a pas de node_modules
-  base="$($SUDO find "$old" -type f -path '*/data/animaux.sqlite' | head -n 1)"
+  base="$($SUDO find "$old" -type f -path '*/data/animaux.sqlite' | head -n 1 || true)"
   root="${base%/data/animaux.sqlite}"
   if [ -z "$base" ] || ! $SUDO test -d "$root/uploads"; then $SUDO rm -rf "$old"; abort "$ZIP ne contient pas data/animaux.sqlite et uploads/."; fi
   compose run --rm -T --no-deps -u root -v "$root:/ancien:ro" carnet \
